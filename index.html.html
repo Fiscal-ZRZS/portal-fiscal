@@ -1,0 +1,2420 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Portal Tributário ZRZS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root{
+    --navy: #0B3350;
+    --navy-2: #0F4160;
+    --navy-3: #073247;
+    --blue: #2F6FA8;
+    --blue-light: #E8F0F8;
+    --gold: #D5B67D;
+    --gold-light: #FBF3E4;
+    --bg: #F5F4EF;
+    --surface: #FFFFFF;
+    --border: #E4DFD3;
+    --text: #1E2733;
+    --text-muted: #6B7684;
+    --text-faint: #97A1AD;
+    --green: #6B9C8D;
+    --green-bg: #EAF3F0;
+    --red: #C0523D;
+    --red-bg: #FBEAE6;
+    --chart-1: #073247;
+    --chart-2: #EDBE72;
+    --chart-3: #C0523D;
+    --chart-4: #DCB89F;
+    --radius: 10px;
+    --shadow-sm: 0 1px 2px rgba(19,42,70,0.06);
+    --shadow-md: 0 4px 16px rgba(19,42,70,0.08);
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    font-family:'Plus Jakarta Sans',sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    font-size:14px;
+    -webkit-font-smoothing:antialiased;
+  }
+  .mono{font-family:'JetBrains Mono',monospace;}
+
+  /* ---------- Layout shell ---------- */
+  .app{
+    display:grid;
+    grid-template-columns:250px 1fr;
+    min-height:100vh;
+    transition:grid-template-columns .2s ease;
+  }
+  .app.collapsed{grid-template-columns:72px 1fr;}
+
+  /* ---------- Sidebar ---------- */
+  .sidebar{
+    background:linear-gradient(180deg,var(--navy) 0%, var(--navy-3) 100%);
+    color:#fff;
+    display:flex;
+    flex-direction:column;
+    padding:20px 14px;
+    position:sticky;
+    top:0;
+    height:100vh;
+    overflow:hidden;
+  }
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:6px 8px 22px 8px;
+    border-bottom:1px solid rgba(255,255,255,0.1);
+    margin-bottom:18px;
+    white-space:nowrap;
+  }
+  .brand-mark{
+    width:34px;height:34px;min-width:34px;
+    border-radius:8px;
+    background:linear-gradient(135deg,var(--blue),#4A8FC7);
+    display:flex;align-items:center;justify-content:center;
+    font-weight:800;font-size:14px;
+    box-shadow:var(--shadow-sm);
+  }
+  .brand-text{overflow:hidden;}
+  .brand-title{font-weight:700;font-size:13.5px;letter-spacing:.2px;line-height:1.25;white-space:normal;}
+  .brand-sub{font-size:11px;color:rgba(255,255,255,0.55);margin-top:1px;}
+  .app.collapsed .brand-text{display:none;}
+
+  .nav-group-label{
+    font-size:10.5px;
+    text-transform:uppercase;
+    letter-spacing:.08em;
+    color:rgba(255,255,255,0.4);
+    padding:4px 10px 8px 10px;
+    font-weight:600;
+  }
+  .app.collapsed .nav-group-label{display:none;}
+
+  .nav-item{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    padding:10px 12px;
+    border-radius:8px;
+    color:rgba(255,255,255,0.72);
+    cursor:pointer;
+    font-size:13.5px;
+    font-weight:500;
+    margin-bottom:2px;
+    white-space:nowrap;
+    transition:background .15s ease, color .15s ease;
+    position:relative;
+  }
+  .nav-item:hover{background:rgba(255,255,255,0.06);color:#fff;}
+  .nav-item.active{background:rgba(47,111,168,0.25);color:#fff;}
+  .nav-item.active::before{
+    content:"";
+    position:absolute;left:-14px;top:8px;bottom:8px;width:3px;
+    background:var(--gold);border-radius:0 3px 3px 0;
+  }
+  .nav-icon{
+    width:18px;height:18px;min-width:18px;
+    display:flex;align-items:center;justify-content:center;
+    opacity:.9;
+  }
+  .app.collapsed .nav-item{justify-content:center;padding:11px 0;}
+  .app.collapsed .nav-item span.label{display:none;}
+  .app.collapsed .nav-item.active::before{left:0;}
+
+  .sidebar-footer{
+    margin-top:auto;
+    padding-top:14px;
+    border-top:1px solid rgba(255,255,255,0.1);
+  }
+  .collapse-btn{
+    display:flex;align-items:center;gap:10px;
+    color:rgba(255,255,255,0.55);
+    font-size:12.5px;
+    cursor:pointer;
+    padding:9px 10px;
+    border-radius:8px;
+  }
+  .collapse-btn:hover{background:rgba(255,255,255,0.06);color:#fff;}
+
+  /* ---------- Main ---------- */
+  .main{display:flex;flex-direction:column;min-width:0;}
+
+  .topbar{
+    background:var(--surface);
+    border-bottom:1px solid var(--border);
+    padding:16px 28px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:16px;
+    flex-wrap:wrap;
+    position:sticky;
+    top:0;
+    z-index:5;
+  }
+  .topbar-left{display:flex;flex-direction:column;gap:2px;}
+  .page-eyebrow{font-size:11.5px;color:var(--text-faint);font-weight:600;text-transform:uppercase;letter-spacing:.06em;}
+  .page-title{font-size:20px;font-weight:700;color:var(--navy);}
+
+  .topbar-right{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+
+  .select{
+    appearance:none;
+    background:var(--surface) url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="10" height="6"><path d="M0 0l5 6 5-6z" fill="%236B7684"/></svg>') no-repeat right 12px center;
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:9px 32px 9px 12px;
+    font-size:13px;
+    font-family:'Plus Jakarta Sans',sans-serif;
+    color:var(--text);
+    cursor:pointer;
+  }
+  .select:focus, button:focus-visible, .nav-item:focus-visible{
+    outline:2px solid var(--blue); outline-offset:1px;
+  }
+
+  .last-update{
+    font-size:12px;
+    color:var(--text-muted);
+    display:flex;align-items:center;gap:6px;
+  }
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--text-faint);}
+  .dot.ok{background:var(--green);}
+
+  .btn{
+    border:none;
+    border-radius:8px;
+    padding:9px 16px;
+    font-size:13px;
+    font-weight:600;
+    cursor:pointer;
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    font-family:'Plus Jakarta Sans',sans-serif;
+    transition:transform .05s ease, box-shadow .15s ease, background .15s ease;
+  }
+  .btn:active{transform:translateY(1px);}
+  .btn-primary{background:var(--blue);color:#fff;box-shadow:var(--shadow-sm);}
+  .btn-primary:hover{background:#28618f;}
+  .btn-ghost{background:transparent;color:var(--text-muted);border:1px solid var(--border);}
+  .btn-ghost:hover{background:var(--bg);}
+
+  .content{padding:24px 28px 48px 28px;}
+
+  /* ---------- Filters ---------- */
+  .filters{
+    display:flex;
+    gap:12px;
+    flex-wrap:wrap;
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:14px 16px;
+    margin-bottom:20px;
+    align-items:center;
+  }
+  .filter-field{display:flex;flex-direction:column;gap:5px;}
+  .filter-field label{font-size:11px;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em;}
+  .filter-spacer{flex:1;}
+  .filter-clear{font-size:12.5px;color:var(--blue);cursor:pointer;font-weight:600;}
+
+  /* ---------- KPI cards ---------- */
+  .kpi-grid{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:16px;
+    margin-bottom:20px;
+  }
+  .kpi-card{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:18px 18px 16px 18px;
+    box-shadow:var(--shadow-sm);
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+  }
+  .kpi-top{display:flex;align-items:center;justify-content:space-between;}
+  .kpi-label{font-size:12.5px;color:var(--text-muted);font-weight:600;}
+  .kpi-icon{
+    width:30px;height:30px;border-radius:7px;
+    background:var(--blue-light);color:var(--blue);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .kpi-value{font-family:'JetBrains Mono',monospace;font-size:25px;font-weight:600;color:var(--navy);letter-spacing:-0.5px;}
+  .kpi-value.empty{color:var(--text-faint);font-weight:500;}
+  .kpi-delta{
+    font-size:12px;font-weight:600;
+    display:inline-flex;align-items:center;gap:4px;
+    width:fit-content;
+    padding:2px 8px 2px 6px;
+    border-radius:20px;
+  }
+  .kpi-delta.neutral{color:var(--text-faint);background:var(--bg);}
+  .kpi-delta.up{color:var(--green);background:var(--green-bg);}
+  .kpi-delta.down{color:var(--red);background:var(--red-bg);}
+  .kpi-delta svg{display:inline-block;}
+  .kpi-compare-note{font-size:11px;color:var(--text-faint);margin-top:-2px;}
+
+  .uf-cell{display:flex;align-items:center;gap:8px;}
+  .uf-badge{
+    width:28px;height:20px;border-radius:4px;
+    background:var(--blue-light);color:var(--blue);
+    font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;
+    display:flex;align-items:center;justify-content:center;
+  }
+
+  .status-banner{
+    display:none;
+    align-items:center;
+    gap:10px;
+    padding:10px 14px;
+    border-radius:8px;
+    font-size:13px;
+    font-weight:500;
+    margin-bottom:16px;
+  }
+  .status-banner.show{display:flex;}
+  .status-banner.success{background:var(--green-bg);color:var(--green);}
+  .status-banner.error{background:var(--red-bg);color:var(--red);}
+  .status-banner.loading{background:var(--blue-light);color:var(--blue);}
+
+  .bar-chart{padding:16px;height:230px;display:flex;align-items:flex-end;gap:14px;overflow-x:auto;overflow-y:hidden;position:relative;}
+  .bar-chart-col{flex:0 0 auto;min-width:58px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:8px;}
+  .bar-chart-fit{overflow-x:visible;height:260px;}
+  .bar-chart-col-fit{flex:1;min-width:0;}
+  .bar-chart-col-fit .bar-chart-bar{width:70%;max-width:34px;}
+  .bar-chart-col-fit .bar-chart-value{font-size:9.5px;}
+  .bar-chart-col-fit .bar-chart-label{font-size:10px;}
+  .bar-chart-bar{width:36px;max-width:46px;border-radius:6px 6px 0 0;background:var(--chart-1);min-height:2px;transition:height .4s ease;}
+  .bar-chart-bar.secondary{background:var(--chart-2);}
+  .bar-chart-bar.tertiary{background:var(--chart-3);}
+  .bar-chart-bar.quaternary{background:var(--chart-4);}
+  .bar-chart-label{font-size:11px;color:var(--text-muted);text-align:center;white-space:nowrap;}
+  .bar-chart-value{font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--navy);font-weight:600;white-space:nowrap;}
+
+  /* ---------- Charts row ---------- */
+  .charts-grid{
+    display:grid;
+    grid-template-columns:1.4fr 1fr;
+    gap:16px;
+    margin-bottom:20px;
+  }
+  .panel{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow-sm);
+    overflow:hidden;
+  }
+  .panel-header{
+    padding:14px 18px;
+    border-bottom:1px solid var(--border);
+    display:flex;align-items:center;justify-content:space-between;
+  }
+  .panel-title{font-size:13.5px;font-weight:700;color:var(--navy);}
+  .panel-sub{font-size:11.5px;color:var(--text-faint);margin-top:2px;}
+  .chart-placeholder{
+    height:230px;
+    margin:16px;
+    border:1.5px dashed var(--border);
+    border-radius:8px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    color:var(--text-faint);
+    background:
+      repeating-linear-gradient(0deg, transparent, transparent 39px, var(--bg) 40px);
+  }
+  .chart-placeholder svg{opacity:.55;}
+  .chart-placeholder-text{font-size:12.5px;color:var(--text-faint);}
+
+  /* ---------- Table ---------- */
+  .table-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow-sm);overflow-x:auto;}
+  table{width:100%;border-collapse:collapse;min-width:920px;}
+  thead th{
+    text-align:left;
+    font-size:11.5px;
+    text-transform:uppercase;
+    letter-spacing:.04em;
+    color:var(--text-muted);
+    font-weight:700;
+    padding:12px 16px;
+    background:var(--bg);
+    border-bottom:1px solid var(--border);
+    white-space:nowrap;
+  }
+  tbody td{
+    padding:13px 16px;
+    font-size:13px;
+    border-bottom:1px solid var(--border);
+    color:var(--text);
+  }
+  tbody tr:last-child td{border-bottom:none;}
+  .empty-row td{
+    text-align:center;
+    padding:46px 20px;
+    color:var(--text-faint);
+  }
+  .empty-row .empty-icon{margin-bottom:10px;opacity:.6;}
+  .empty-row .empty-title{font-size:13.5px;font-weight:600;color:var(--text-muted);margin-bottom:4px;}
+  .val-neg{color:var(--red);}
+  .empty-row .empty-sub{font-size:12.5px;}
+
+  /* ---------- Overview (home) module status cards ---------- */
+  .module-status-grid{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:16px;
+    margin-bottom:24px;
+  }
+  .module-status-card{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:18px;
+    box-shadow:var(--shadow-sm);
+    cursor:pointer;
+    transition:box-shadow .15s ease, transform .1s ease;
+  }
+  .module-status-card:hover{box-shadow:var(--shadow-md);transform:translateY(-1px);}
+  .module-status-top{display:flex;align-items:center;gap:10px;margin-bottom:14px;}
+  .module-status-icon{
+    width:36px;height:36px;border-radius:8px;
+    background:var(--navy);color:#fff;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .module-status-name{font-weight:700;font-size:14px;color:var(--navy);}
+  .module-status-row{display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted);margin-top:6px;}
+  .status-pill{
+    font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px;
+    background:var(--bg);color:var(--text-faint);
+  }
+
+  .page{display:none;}
+  .page.active{display:block;}
+
+  .section-title{font-size:14.5px;font-weight:700;color:var(--navy);margin:28px 0 12px 0;}
+
+  @media (max-width:900px){
+    .app{grid-template-columns:1fr;}
+    .sidebar{display:none;}
+    .kpi-grid, .module-status-grid{grid-template-columns:repeat(2,1fr);}
+    .charts-grid{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+
+<div class="app" id="app">
+
+  <!-- ============ SIDEBAR ============ -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="12" r="9" stroke="#fff" stroke-width="1.8"/>
+          <line x1="6" y1="17" x2="18" y2="7" stroke="var(--gold)" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <div class="brand-title">Portal Tributário ZRZS</div>
+        <div class="brand-sub">Uso interno</div>
+      </div>
+    </div>
+
+    <div class="nav-group-label">Módulos</div>
+    <nav>
+      <div class="nav-item active" data-page="home">
+        <span class="nav-icon">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M3 10.5L12 3l9 7.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 9v10a1 1 0 001 1h4v-6h4v6h4a1 1 0 001-1V9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        <span class="label">Visão Fiscal</span>
+      </div>
+      <div class="nav-item" data-page="icms">
+        <span class="nav-icon">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M12 2l8 4v6c0 5-3.4 8.7-8 10-4.6-1.3-8-5-8-10V6l8-4z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        </span>
+        <span class="label">ICMS</span>
+      </div>
+      <div class="nav-item" data-page="faturamento">
+        <span class="nav-icon">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M3 12l4-4 4 3 6-7 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 20h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </span>
+        <span class="label">Faturamento</span>
+      </div>
+      <div class="nav-item" data-page="fot">
+        <span class="nav-icon">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M3 9h18M8 4v5" stroke="currentColor" stroke-width="1.8"/></svg>
+        </span>
+        <span class="label">FOT</span>
+      </div>
+      <div class="nav-item" data-page="difal">
+        <span class="nav-icon">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M7 3v18M17 3v18M3 8h18M3 16h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </span>
+        <span class="label">DIFAL NC</span>
+      </div>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="collapse-btn" id="collapseBtn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="label">Recolher menu</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ============ MAIN ============ -->
+  <div class="main">
+
+    <!-- ---------- HOME / VISÃO GERAL ---------- -->
+    <section class="page active" data-page-content="home">
+      <div class="topbar">
+        <div class="topbar-left">
+          <span class="page-eyebrow">Portal Tributário ZRZS</span>
+          <span class="page-title">Visão Fiscal</span>
+        </div>
+        <div class="topbar-right">
+          <span class="last-update"><span class="dot"></span>Nenhuma importação realizada ainda</span>
+          <button class="btn btn-primary" onclick="atualizarDados('home')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M4 4v6h6M20 20v-6h-6" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 10a8 8 0 00-14.9-3M4 14a8 8 0 0014.9 3" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Atualizar Dados
+          </button>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="filters">
+          <div class="filter-field">
+            <label>De (competência)</label>
+            <select class="select" id="competenciaDe" onchange="atualizarComparativo()">
+              <option value="05.2026">05.2026</option>
+              <option value="06.2026" selected>06.2026</option>
+              <option value="07.2026">07.2026</option>
+            </select>
+          </div>
+          <div class="filter-field">
+            <label>Até (competência)</label>
+            <select class="select" id="competenciaAte" onchange="atualizarComparativo()">
+              <option value="05.2026">05.2026</option>
+              <option value="06.2026">06.2026</option>
+              <option value="07.2026" selected>07.2026</option>
+            </select>
+          </div>
+          <div class="filter-spacer"></div>
+        </div>
+
+        <div class="section-title" id="tituloComparativo">Comparativo — 07.2026 vs 06.2026</div>
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-top"><span class="kpi-label">ICMS consolidado</span><span class="kpi-icon">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 2l8 4v6c0 5-3.4 8.7-8 10-4.6-1.3-8-5-8-10V6l8-4z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+            </span></div>
+            <div class="kpi-value empty" id="kpiComparativoICMS">—</div>
+            <span class="kpi-delta neutral" id="deltaICMS">Sem dados para comparar</span>
+            <div class="kpi-compare-note" id="notaICMS">vs 06.2026</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-top"><span class="kpi-label">Faturamento consolidado</span><span class="kpi-icon">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M3 12l4-4 4 3 6-7 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span></div>
+            <div class="kpi-value empty" id="kpiComparativoFAT">—</div>
+            <span class="kpi-delta neutral" id="deltaFAT">Sem dados para comparar</span>
+            <div class="kpi-compare-note" id="notaFAT">vs 06.2026</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-top"><span class="kpi-label">FOT consolidado</span><span class="kpi-icon">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M3 9h18M8 4v5" stroke="currentColor" stroke-width="1.8"/></svg>
+            </span></div>
+            <div class="kpi-value empty" id="kpiComparativoFOT">—</div>
+            <span class="kpi-delta neutral" id="deltaFOT">Sem dados para comparar</span>
+            <div class="kpi-compare-note" id="notaFOT">vs 06.2026</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-top"><span class="kpi-label">DIFAL NC consolidado</span><span class="kpi-icon">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M7 3v18M17 3v18M3 8h18M3 16h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </span></div>
+            <div class="kpi-value empty" id="kpiComparativoDIFAL">—</div>
+            <span class="kpi-delta neutral" id="deltaDIFAL">Sem dados para comparar</span>
+            <div class="kpi-compare-note" id="notaDIFAL">vs 06.2026</div>
+          </div>
+        </div>
+
+        <div class="section-title">Variação consolidada por módulo <span style="font-weight:400;color:var(--text-faint);font-size:12.5px;" id="tituloComparativoUF">— 07.2026 vs 06.2026</span></div>
+        <div class="table-wrap" style="margin-bottom:24px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Módulo</th>
+                <th>Valor (Até)</th>
+                <th>Valor (De)</th>
+                <th>Variação (%)</th>
+                <th>Variação (R$)</th>
+              </tr>
+            </thead>
+            <tbody id="homeVariacaoUFBody">
+              <tr class="empty-row"><td colspan="5">
+                <div class="empty-icon"><svg width="34" height="34" viewBox="0 0 24 24" fill="none"><path d="M7 3v18M17 3v18M3 8h18M3 16h18" stroke="currentColor" stroke-width="1.5"/></svg></div>
+                <div class="empty-title">Nenhum dado carregado</div>
+                <div class="empty-sub">Após a importação, esta tabela mostrará a variação consolidada de cada módulo entre as competências selecionadas.</div>
+              </td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="section-title">Resumo consolidado</div>
+        <div class="charts-grid">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <div class="panel-title">Totais por módulo — todas as competências importadas</div>
+                <div class="panel-sub" id="subtituloEvolucao">Consolidado — 07.2026 vs 06.2026</div>
+              </div>
+            </div>
+            <div class="chart-placeholder" id="homeChartEvolucao">
+              <svg width="40" height="40" viewBox="0 0 24 24" fill="none"><path d="M4 19V5M4 19h16M8 15l3-3 3 2 4-6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <div class="chart-placeholder-text">Espaço reservado para gráfico — sem dados importados</div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <div class="panel-title">Participação por módulo</div>
+                <div class="panel-sub" id="subtituloParticipacao">Competência 07.2026</div>
+              </div>
+            </div>
+            <div class="chart-placeholder" id="homeChartParticipacao">
+              <svg width="40" height="40" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.6"/><path d="M12 4v8l6 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+              <div class="chart-placeholder-text">Espaço reservado para gráfico</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-title">Status dos módulos</div>
+        <div class="module-status-grid">
+
+          <div class="module-status-card" onclick="navigateTo('icms')">
+            <div class="module-status-top">
+              <div class="module-status-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 2l8 4v6c0 5-3.4 8.7-8 10-4.6-1.3-8-5-8-10V6l8-4z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+              </div>
+              <span class="module-status-name">ICMS</span>
+            </div>
+            <div class="module-status-row"><span>Última importação</span><span class="mono" id="homeIcmsUltima">—</span></div>
+            <div class="module-status-row"><span>Competência ativa</span><span class="mono" id="homeIcmsCompetencia">07.2026</span></div>
+            <div class="module-status-row"><span>Status</span><span class="status-pill" id="homeIcmsStatus">Sem dados</span></div>
+          </div>
+
+          <div class="module-status-card" onclick="navigateTo('faturamento')">
+            <div class="module-status-top">
+              <div class="module-status-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M3 12l4-4 4 3 6-7 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+              <span class="module-status-name">Faturamento</span>
+            </div>
+            <div class="module-status-row"><span>Última importação</span><span class="mono" id="homeFatUltima">—</span></div>
+            <div class="module-status-row"><span>Competência ativa</span><span class="mono" id="homeFatCompetencia">07.2026</span></div>
+            <div class="module-status-row"><span>Status</span><span class="status-pill" id="homeFatStatus">Sem dados</span></div>
+          </div>
+
+          <div class="module-status-card" onclick="navigateTo('fot')">
+            <div class="module-status-top">
+              <div class="module-status-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M3 9h18M8 4v5" stroke="currentColor" stroke-width="1.8"/></svg>
+              </div>
+              <span class="module-status-name">FOT</span>
+            </div>
+            <div class="module-status-row"><span>Última importação</span><span class="mono" id="homeFotUltima">—</span></div>
+            <div class="module-status-row"><span>Competência ativa</span><span class="mono" id="homeFotCompetencia">07.2026</span></div>
+            <div class="module-status-row"><span>Status</span><span class="status-pill" id="homeFotStatus">Sem dados</span></div>
+          </div>
+
+          <div class="module-status-card" onclick="navigateTo('difal')">
+            <div class="module-status-top">
+              <div class="module-status-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M7 3v18M17 3v18M3 8h18M3 16h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              </div>
+              <span class="module-status-name">DIFAL NC</span>
+            </div>
+            <div class="module-status-row"><span>Última importação</span><span class="mono" id="homeDifalUltima">—</span></div>
+            <div class="module-status-row"><span>Competência ativa</span><span class="mono" id="homeDifalCompetencia">07.2026</span></div>
+            <div class="module-status-row"><span>Status</span><span class="status-pill" id="homeDifalStatus">Sem dados</span></div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- MODULE TEMPLATE: ICMS ---------- -->
+    <section class="page" data-page-content="icms">
+      <div class="topbar">
+        <div class="topbar-left">
+          <span class="page-eyebrow">Módulo</span>
+          <span class="page-title">ICMS</span>
+        </div>
+        <div class="topbar-right">
+          <select class="select" style="margin-right:2px;" id="icmsCompetenciaTop" onchange="onIcmsCompetenciaChange()">
+            <option value="07.2026">Competência: 07.2026</option>
+            <option value="06.2026">Competência: 06.2026</option>
+            <option value="05.2026">Competência: 05.2026</option>
+          </select>
+          <span class="last-update" id="icmsLastUpdate"><span class="dot" id="icmsDot"></span>Nenhuma importação</span>
+          <input type="file" id="icmsFileInput" accept=".xlsx,.xls" multiple style="display:none" onchange="handleIcmsFiles(this.files)">
+          <button class="btn btn-ghost" onclick="limparBaseIcms()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M4 7h16M9 7V4h6v3M6 7l1 13a2 2 0 002 2h6a2 2 0 002-2l1-13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Limpar Dados
+          </button>
+          <button class="btn btn-primary" onclick="atualizarDados('icms')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M4 4v6h6M20 20v-6h-6" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 10a8 8 0 00-14.9-3M4 14a8 8 0 0014.9 3" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Atualizar Dados
+          </button>
+        </div>
+      </div>
+      <div class="content">
+        <div class="status-banner" id="icmsBanner"></div>
+        <div class="filters">
+          <div class="filter-field">
+            <label>Competência</label>
+            <select class="select" id="icmsCompetenciaFiltro" onchange="onIcmsCompetenciaChange(true)"><option value="07.2026">07.2026</option><option value="06.2026">06.2026</option><option value="05.2026">05.2026</option></select>
+          </div>
+          <div class="filter-field">
+            <label>Filial</label>
+            <select class="select" id="icmsFiltroFilial" onchange="renderIcmsTable()"><option value="">Todas</option></select>
+          </div>
+          <div class="filter-field">
+            <label>UF</label>
+            <select class="select" id="icmsFiltroUF" onchange="renderIcmsTable()"><option value="">Todas</option></select>
+          </div>
+          <div class="filter-spacer"></div>
+          <div class="filter-clear" onclick="limparFiltrosIcms()">Limpar filtros</div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-top"><span class="kpi-label">Débito total</span><span class="kpi-icon">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M20 12l-4-4-4 3-6-7-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span></div>
+            <div class="kpi-value empty" id="icmsKpiDebito">—</div>
+            <span class="kpi-delta neutral" id="icmsKpiDebitoNote">Sem dados no período</span>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-top"><span class="kpi-label">Crédito total</span><span class="kpi-icon">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M3 12l4-4 4 3 6-7 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span></div>
+            <div class="kpi-value empty" id="icmsKpiCredito">—</div>
+            <span class="kpi-delta neutral" id="icmsKpiCreditoNote">Sem dados no período</span>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-top"><span class="kpi-label">ICMS Planilha (apurado)</span><span class="kpi-icon">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </span></div>
+            <div class="kpi-value empty" id="icmsKpiRecolher">—</div>
+            <span class="kpi-delta neutral" id="icmsKpiRecolherNote">Sem dados no período</span>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-top"><span class="kpi-label">Total de guias (R$)</span><span class="kpi-icon">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><rect x="4" y="3" width="16" height="18" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 8h8M8 12h8M8 16h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </span></div>
+            <div class="kpi-value empty" id="icmsKpiGuias">—</div>
+            <span class="kpi-delta neutral" id="icmsKpiGuiasNote">Sem dados no período</span>
+          </div>
+        </div>
+
+        <div class="charts-grid">
+          <div class="panel">
+            <div class="panel-header"><div><div class="panel-title">Total de Guia por estado (UF)</div><div class="panel-sub">Competência selecionada</div></div></div>
+            <div class="chart-placeholder" id="icmsChartEvolucao">
+              <svg width="40" height="40" viewBox="0 0 24 24" fill="none"><path d="M4 19V5M4 19h16M8 15l3-3 3 2 4-6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <div class="chart-placeholder-text">Espaço reservado para gráfico</div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-header"><div><div class="panel-title">Total de DIFAL por estado (UF)</div><div class="panel-sub">Competência selecionada</div></div></div>
+            <div class="chart-placeholder" id="icmsChartTipo">
+              <svg width="40" height="40" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.6"/><path d="M12 4v8l6 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+              <div class="chart-placeholder-text">Espaço reservado para gráfico</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Filial</th><th>Descrição</th><th>CNPJ</th><th>UF</th><th>Débito</th><th>Crédito</th><th>ICMS Planilha</th><th>Saldo Credor</th><th>DIFAL</th><th>Antecipações</th><th>Ajustes</th><th>Guia</th></tr></thead>
+            <tbody id="icmsTableBody">
+              <tr class="empty-row"><td colspan="12">
+                <div class="empty-icon"><svg width="34" height="34" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M3 9h18" stroke="currentColor" stroke-width="1.5"/></svg></div>
+                <div class="empty-title">Nenhum dado carregado</div>
+                <div class="empty-sub">Clique em "Atualizar Dados" para importar a planilha de ICMS desta competência.</div>
+              </td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- MODULE TEMPLATE: FATURAMENTO ---------- -->
+    <section class="page" data-page-content="faturamento">
+      <div class="topbar">
+        <div class="topbar-left"><span class="page-eyebrow">Módulo</span><span class="page-title">Faturamento</span></div>
+        <div class="topbar-right">
+          <select class="select" id="fatCompetenciaTop" onchange="onFatCompetenciaChange()">
+            <option value="07.2026">Competência: 07.2026</option>
+            <option value="06.2026">Competência: 06.2026</option>
+            <option value="05.2026">Competência: 05.2026</option>
+          </select>
+          <span class="last-update" id="fatLastUpdate"><span class="dot" id="fatDot"></span>Nenhuma importação</span>
+          <input type="file" id="fatFileInput" accept=".xlsx,.xls" multiple style="display:none" onchange="handleFatFiles(this.files)">
+          <button class="btn btn-ghost" onclick="limparBaseFat()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M4 7h16M9 7V4h6v3M6 7l1 13a2 2 0 002 2h6a2 2 0 002-2l1-13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Limpar Dados
+          </button>
+          <button class="btn btn-primary" onclick="atualizarDados('faturamento')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M4 4v6h6M20 20v-6h-6" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 10a8 8 0 00-14.9-3M4 14a8 8 0 0014.9 3" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Atualizar Dados
+          </button>
+        </div>
+      </div>
+      <div class="content">
+        <div class="status-banner" id="fatBanner"></div>
+        <div class="filters">
+          <div class="filter-field"><label>Competência</label><select class="select" id="fatCompetenciaFiltro" onchange="onFatCompetenciaChange(true)"><option value="07.2026">07.2026</option><option value="06.2026">06.2026</option><option value="05.2026">05.2026</option></select></div>
+          <div class="filter-field"><label>Filial</label><select class="select" id="fatFiltroFilial" onchange="renderFatTable()"><option value="">Todas</option></select></div>
+          <div class="filter-field"><label>UF</label><select class="select" id="fatFiltroUF" onchange="renderFatTable()"><option value="">Todas</option></select></div>
+          <div class="filter-spacer"></div>
+          <div class="filter-clear" onclick="limparFiltrosFat()">Limpar filtros</div>
+        </div>
+
+        <div class="kpi-grid" style="grid-template-columns:repeat(3,1fr);">
+          <div class="kpi-card"><div class="kpi-top"><span class="kpi-label">Faturamento bruto</span><span class="kpi-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span></div><div class="kpi-value empty" id="fatKpiBruto">—</div><span class="kpi-delta neutral" id="fatKpiBrutoNote">Sem dados no período</span></div>
+          <div class="kpi-card"><div class="kpi-top"><span class="kpi-label">Devoluções</span><span class="kpi-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M20 12l-4-4-4 3-6-7-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div><div class="kpi-value empty" id="fatKpiDevolucoes">—</div><span class="kpi-delta neutral" id="fatKpiDevolucoesNote">Sem dados no período</span></div>
+          <div class="kpi-card"><div class="kpi-top"><span class="kpi-label">Faturamento líquido</span><span class="kpi-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M3 12l4-4 4 3 6-7 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div><div class="kpi-value empty" id="fatKpiLiquido">—</div><span class="kpi-delta neutral" id="fatKpiLiquidoNote">Sem dados no período</span></div>
+        </div>
+
+        <div class="charts-grid">
+          <div class="panel">
+            <div class="panel-header"><div><div class="panel-title">Faturamento bruto e devolução por região</div><div class="panel-sub">Competência selecionada</div></div></div>
+            <div class="chart-placeholder" id="fatChartBruto"><svg width="40" height="40" viewBox="0 0 24 24" fill="none"><path d="M4 19V5M4 19h16M8 15l3-3 3 2 4-6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="chart-placeholder-text">Espaço reservado para gráfico</div></div>
+          </div>
+          <div class="panel">
+            <div class="panel-header"><div><div class="panel-title">Faturamento líquido por região</div><div class="panel-sub">Competência selecionada</div></div></div>
+            <div class="chart-placeholder" id="fatChartLiquido"><svg width="40" height="40" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.6"/><path d="M12 4v8l6 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><div class="chart-placeholder-text">Espaço reservado para gráfico</div></div>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Código</th><th>Descrição</th><th>CNPJ</th><th>UF</th><th>Faturamento Bruto</th><th>Devoluções</th><th>Faturamento Líquido</th></tr></thead>
+            <tbody id="fatTableBody">
+              <tr class="empty-row"><td colspan="7">
+                <div class="empty-icon"><svg width="34" height="34" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M3 9h18" stroke="currentColor" stroke-width="1.5"/></svg></div>
+                <div class="empty-title">Nenhum dado carregado</div>
+                <div class="empty-sub">Clique em "Atualizar Dados" para importar a planilha de Faturamento desta competência.</div>
+              </td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- MODULE TEMPLATE: FOT ---------- -->
+    <section class="page" data-page-content="fot">
+      <div class="topbar">
+        <div class="topbar-left"><span class="page-eyebrow">Módulo</span><span class="page-title">FOT</span></div>
+        <div class="topbar-right">
+          <select class="select" id="fotCompetenciaTop" onchange="onFotCompetenciaChange()">
+            <option value="07.2026">Competência: 07.2026</option>
+            <option value="06.2026">Competência: 06.2026</option>
+            <option value="05.2026">Competência: 05.2026</option>
+          </select>
+          <span class="last-update" id="fotLastUpdate"><span class="dot" id="fotDot"></span>Nenhuma importação</span>
+          <input type="file" id="fotFileInput" accept=".xlsx,.xls" multiple style="display:none" onchange="handleFotFiles(this.files)">
+          <button class="btn btn-ghost" onclick="limparBaseFot()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M4 7h16M9 7V4h6v3M6 7l1 13a2 2 0 002 2h6a2 2 0 002-2l1-13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Limpar Dados
+          </button>
+          <button class="btn btn-primary" onclick="atualizarDados('fot')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M4 4v6h6M20 20v-6h-6" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 10a8 8 0 00-14.9-3M4 14a8 8 0 0014.9 3" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Atualizar Dados
+          </button>
+        </div>
+      </div>
+      <div class="content">
+        <div class="status-banner" id="fotBanner"></div>
+        <div class="filters">
+          <div class="filter-field"><label>Competência</label><select class="select" id="fotCompetenciaFiltro" onchange="onFotCompetenciaChange(true)"><option value="07.2026">07.2026</option><option value="06.2026">06.2026</option><option value="05.2026">05.2026</option></select></div>
+          <div class="filter-field"><label>Filial</label><select class="select" id="fotFiltroFilial" onchange="renderFotTable()"><option value="">Todas</option></select></div>
+          <div class="filter-field"><label>UF</label><select class="select" id="fotFiltroUF" onchange="renderFotTable()"><option value="">Todas</option></select></div>
+          <div class="filter-spacer"></div>
+          <div class="filter-clear" onclick="limparFiltrosFot()">Limpar filtros</div>
+        </div>
+
+        <div class="kpi-grid" style="grid-template-columns:repeat(3,1fr);">
+          <div class="kpi-card"><div class="kpi-top"><span class="kpi-label">Base FOT (total)</span><span class="kpi-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span></div><div class="kpi-value empty" id="fotKpiBase">—</div><span class="kpi-delta neutral" id="fotKpiBaseNote">Sem dados no período</span></div>
+          <div class="kpi-card"><div class="kpi-top"><span class="kpi-label">Valor apurado (total)</span><span class="kpi-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M3 12l4-4 4 3 6-7 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div><div class="kpi-value empty" id="fotKpiApurado">—</div><span class="kpi-delta neutral" id="fotKpiApuradoNote">Sem dados no período</span></div>
+          <div class="kpi-card"><div class="kpi-top"><span class="kpi-label">Total de guias (R$)</span><span class="kpi-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><rect x="4" y="3" width="16" height="18" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 8h8M8 12h8M8 16h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span></div><div class="kpi-value empty" id="fotKpiGuia">—</div><span class="kpi-delta neutral" id="fotKpiGuiaNote">Sem dados no período</span></div>
+        </div>
+
+        <div class="charts-grid">
+          <div class="panel">
+            <div class="panel-header"><div><div class="panel-title">Base FOT por estado (UF)</div><div class="panel-sub">Competência selecionada</div></div></div>
+            <div class="chart-placeholder" id="fotChartBase"><svg width="40" height="40" viewBox="0 0 24 24" fill="none"><path d="M4 19V5M4 19h16M8 15l3-3 3 2 4-6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="chart-placeholder-text">Espaço reservado para gráfico</div></div>
+          </div>
+          <div class="panel">
+            <div class="panel-header"><div><div class="panel-title">Valor apurado por estado (UF)</div><div class="panel-sub">Competência selecionada</div></div></div>
+            <div class="chart-placeholder" id="fotChartApurado"><svg width="40" height="40" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.6"/><path d="M12 4v8l6 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><div class="chart-placeholder-text">Espaço reservado para gráfico</div></div>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Código</th><th>Descrição</th><th>CNPJ</th><th>UF</th><th>Base FOT</th><th>Benefício %</th><th>Valor Apurado</th><th>Guia</th></tr></thead>
+            <tbody id="fotTableBody">
+              <tr class="empty-row"><td colspan="8">
+                <div class="empty-icon"><svg width="34" height="34" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M3 9h18" stroke="currentColor" stroke-width="1.5"/></svg></div>
+                <div class="empty-title">Nenhum dado carregado</div>
+                <div class="empty-sub">Clique em "Atualizar Dados" para importar a planilha de FOT desta competência.</div>
+              </td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- MODULE TEMPLATE: DIFAL NC ---------- -->
+    <section class="page" data-page-content="difal">
+      <div class="topbar">
+        <div class="topbar-left"><span class="page-eyebrow">Módulo</span><span class="page-title">DIFAL NC</span></div>
+        <div class="topbar-right">
+          <select class="select" id="difalCompetenciaTop" onchange="onDifalCompetenciaChange()">
+            <option value="07.2026">Competência: 07.2026</option>
+            <option value="06.2026">Competência: 06.2026</option>
+            <option value="05.2026">Competência: 05.2026</option>
+          </select>
+          <span class="last-update" id="difalLastUpdate"><span class="dot" id="difalDot"></span>Nenhuma importação</span>
+          <input type="file" id="difalFileInput" accept=".xlsx,.xls" multiple style="display:none" onchange="handleDifalFiles(this.files)">
+          <button class="btn btn-ghost" onclick="limparBaseDifal()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M4 7h16M9 7V4h6v3M6 7l1 13a2 2 0 002 2h6a2 2 0 002-2l1-13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Limpar Dados
+          </button>
+          <button class="btn btn-primary" onclick="atualizarDados('difal')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M4 4v6h6M20 20v-6h-6" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 10a8 8 0 00-14.9-3M4 14a8 8 0 0014.9 3" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Atualizar Dados
+          </button>
+        </div>
+      </div>
+      <div class="content">
+        <div class="status-banner" id="difalBanner"></div>
+        <div class="filters">
+          <div class="filter-field"><label>Competência</label><select class="select" id="difalCompetenciaFiltro" onchange="onDifalCompetenciaChange(true)"><option value="07.2026">07.2026</option><option value="06.2026">06.2026</option><option value="05.2026">05.2026</option></select></div>
+          <div class="filter-field"><label>Estado (UF)</label><select class="select" id="difalFiltroUF" onchange="renderDifalTable()"><option value="">Todos</option></select></div>
+          <div class="filter-spacer"></div>
+          <div class="filter-clear" onclick="limparFiltrosDifal()">Limpar filtros</div>
+        </div>
+
+        <div class="kpi-grid" style="grid-template-columns:repeat(3,1fr);">
+          <div class="kpi-card"><div class="kpi-top"><span class="kpi-label">Vendas (total)</span><span class="kpi-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span></div><div class="kpi-value empty" id="difalKpiBase">—</div><span class="kpi-delta neutral" id="difalKpiBaseNote">Sem dados no período</span></div>
+          <div class="kpi-card"><div class="kpi-top"><span class="kpi-label">DIFAL apurado (total)</span><span class="kpi-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M7 3v18M17 3v18M3 8h18M3 16h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span></div><div class="kpi-value empty" id="difalKpiApurado">—</div><span class="kpi-delta neutral" id="difalKpiApuradoNote">Sem dados no período</span></div>
+          <div class="kpi-card"><div class="kpi-top"><span class="kpi-label">Total de guias (R$)</span><span class="kpi-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><rect x="4" y="3" width="16" height="18" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 8h8M8 12h8M8 16h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span></div><div class="kpi-value empty" id="difalKpiGuia">—</div><span class="kpi-delta neutral" id="difalKpiGuiaNote">Sem dados no período</span></div>
+        </div>
+
+        <div class="charts-grid" style="grid-template-columns:1fr;">
+          <div class="panel">
+            <div class="panel-header"><div><div class="panel-title">DIFAL apurado por região</div><div class="panel-sub">Competência selecionada</div></div></div>
+            <div class="chart-placeholder" id="difalChartBase"><svg width="40" height="40" viewBox="0 0 24 24" fill="none"><path d="M4 19V5M4 19h16M8 15l3-3 3 2 4-6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="chart-placeholder-text">Espaço reservado para gráfico</div></div>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Estados</th><th>Devoluções</th><th>Vendas</th><th>DIFAL Apurado</th><th>Saldo Credor</th><th>Guia</th></tr></thead>
+            <tbody id="difalTableBody">
+              <tr class="empty-row"><td colspan="6">
+                <div class="empty-icon"><svg width="34" height="34" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M3 9h18" stroke="currentColor" stroke-width="1.5"/></svg></div>
+                <div class="empty-title">Nenhum dado carregado</div>
+                <div class="empty-sub">Clique em "Atualizar Dados" para importar a planilha de DIFAL NC desta competência.</div>
+              </td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<script>
+  function navigateTo(pageKey){
+    document.querySelectorAll('.nav-item').forEach(el => el.classList.toggle('active', el.dataset.page === pageKey));
+    document.querySelectorAll('.page').forEach(el => el.classList.toggle('active', el.dataset.pageContent === pageKey));
+  }
+  document.querySelectorAll('.nav-item').forEach(item=>{
+    item.addEventListener('click', ()=> navigateTo(item.dataset.page));
+  });
+  document.getElementById('collapseBtn').addEventListener('click', ()=>{
+    document.getElementById('app').classList.toggle('collapsed');
+  });
+  function totalModuloPorCompetencia(store, competencia, campo){
+    if(!store[competencia]) return 0; // sem dados nessa competência = zero, nunca herda o mês anterior
+    return store[competencia].rows.reduce((s,l)=>s+(l[campo]||0), 0);
+  }
+
+  function valorPorUFModulo(store, competencia, campo){
+    const mapa = new Map();
+    if(!store[competencia]) return mapa; // zerado — não herda de outra competência
+    store[competencia].rows.forEach(l=>{
+      const uf = l.uf || 'Não informado';
+      mapa.set(uf, (mapa.get(uf)||0) + (l[campo]||0));
+    });
+    return mapa;
+  }
+
+  function formatarDeltaBadge(elId, valorAte, valorDe){
+    const el = document.getElementById(elId);
+    const diff = valorAte - valorDe;
+    if(valorAte === 0 && valorDe === 0){
+      el.className = 'kpi-delta neutral';
+      el.textContent = 'Sem dados para comparar';
+      return;
+    }
+    const pct = valorDe !== 0 ? (diff/Math.abs(valorDe)*100) : (valorAte !== 0 ? 100 : 0);
+    const seta = diff >= 0 ? '▲' : '▼';
+    el.className = 'kpi-delta ' + (diff >= 0 ? 'up' : 'down');
+    el.textContent = seta + ' ' + Math.abs(pct).toLocaleString('pt-BR',{maximumFractionDigits:1}) + '% (' + moeda(diff) + ')';
+  }
+
+  function atualizarComparativo(){
+    const de = document.getElementById('competenciaDe').value;
+    const ate = document.getElementById('competenciaAte').value;
+
+    document.getElementById('tituloComparativo').textContent = 'Comparativo — ' + ate + ' vs ' + de;
+    document.getElementById('tituloComparativoUF').textContent = '— ' + ate + ' vs ' + de;
+    document.getElementById('subtituloEvolucao').textContent = 'Consolidado — ' + ate + ' vs ' + de;
+    document.getElementById('subtituloParticipacao').textContent = 'Competência ' + ate;
+    ['ICMS','FAT','FOT','DIFAL'].forEach(k=>{
+      const nota = document.getElementById('nota'+k);
+      if(nota) nota.textContent = 'vs ' + de;
+    });
+
+    const modulos = [
+      {chave:'ICMS', store: (typeof icmsStore!=='undefined'?icmsStore:{}), campo:'icmsPlanilha', kpiId:'kpiComparativoICMS', deltaId:'deltaICMS'},
+      {chave:'Faturamento', store: (typeof fatStore!=='undefined'?fatStore:{}), campo:'faturamentoLiquido', kpiId:'kpiComparativoFAT', deltaId:'deltaFAT'},
+      {chave:'FOT', store: (typeof fotStore!=='undefined'?fotStore:{}), campo:'valorApurado', kpiId:'kpiComparativoFOT', deltaId:'deltaFOT'},
+      {chave:'DIFAL NC', store: (typeof difalStore!=='undefined'?difalStore:{}), campo:'difalApurado', kpiId:'kpiComparativoDIFAL', deltaId:'deltaDIFAL'}
+    ];
+
+    const totaisAte = {};
+    modulos.forEach(m=>{
+      const valorAte = totalModuloPorCompetencia(m.store, ate, m.campo);
+      const valorDe = totalModuloPorCompetencia(m.store, de, m.campo);
+      totaisAte[m.chave] = valorAte;
+      const kpiEl = document.getElementById(m.kpiId);
+      if(valorAte === 0 && valorDe === 0){
+        kpiEl.textContent = '—';
+        kpiEl.classList.add('empty');
+      } else {
+        kpiEl.textContent = moeda(valorAte);
+        kpiEl.classList.remove('empty');
+      }
+      formatarDeltaBadge(m.deltaId, valorAte, valorDe);
+    });
+
+    // Variação consolidada por módulo (sem quebra por estado)
+    const totaisDe = {};
+    modulos.forEach(m=>{ totaisDe[m.chave] = totalModuloPorCompetencia(m.store, de, m.campo); });
+
+    const linhasModulo = modulos
+      .map(m=>{
+        const valorAte = totaisAte[m.chave];
+        const valorDe = totaisDe[m.chave];
+        const diff = valorAte - valorDe;
+        const pct = valorDe !== 0 ? (diff/Math.abs(valorDe)*100) : (valorAte !== 0 ? 100 : 0);
+        return {modulo:m.chave, valorAte, valorDe, diff, pct};
+      })
+      .filter(l => l.valorAte !== 0 || l.valorDe !== 0);
+
+    const corpoUF = document.getElementById('homeVariacaoUFBody');
+    if(linhasModulo.length === 0){
+      corpoUF.innerHTML = `<tr class="empty-row"><td colspan="5">
+        <div class="empty-icon"><svg width="34" height="34" viewBox="0 0 24 24" fill="none"><path d="M7 3v18M17 3v18M3 8h18M3 16h18" stroke="currentColor" stroke-width="1.5"/></svg></div>
+        <div class="empty-title">Nenhum dado carregado</div>
+        <div class="empty-sub">Após a importação, esta tabela mostrará a variação consolidada de cada módulo entre as competências selecionadas.</div>
+      </td></tr>`;
+    } else {
+      corpoUF.innerHTML = linhasModulo.map(l => `
+        <tr>
+          <td>${l.modulo}</td>
+          <td class="mono">${moeda(l.valorAte)}</td>
+          <td class="mono">${moeda(l.valorDe)}</td>
+          <td class="mono ${fmtNeg(l.pct)}">${l.pct>=0?'+':''}${l.pct.toLocaleString('pt-BR',{maximumFractionDigits:1})}%</td>
+          <td class="mono ${fmtNeg(l.diff)}">${moeda(l.diff)}</td>
+        </tr>`).join('');
+    }
+
+    // Totais por módulo (gráfico 1) e participação (gráfico 2), usando a competência "Até"
+    const temAlgumDado = Object.values(totaisAte).some(v=>v!==0);
+    const evoEl = document.getElementById('homeChartEvolucao');
+    const partEl = document.getElementById('homeChartParticipacao');
+    if(!temAlgumDado){
+      evoEl.className = 'chart-placeholder';
+      evoEl.innerHTML = `<svg width="40" height="40" viewBox="0 0 24 24" fill="none"><path d="M4 19V5M4 19h16M8 15l3-3 3 2 4-6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="chart-placeholder-text">Espaço reservado para gráfico — sem dados importados</div>`;
+      partEl.className = 'chart-placeholder';
+      partEl.innerHTML = `<svg width="40" height="40" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.6"/><path d="M12 4v8l6 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><div class="chart-placeholder-text">Espaço reservado para gráfico</div>`;
+    } else {
+      const cores = ['var(--chart-1)','var(--chart-2)','var(--chart-3)','var(--chart-4)'];
+      const max = Math.max(...Object.values(totaisAte).map(v=>Math.abs(v)), 1);
+      evoEl.className = 'bar-chart';
+      evoEl.innerHTML = modulos.map((m,i)=>`
+        <div class="bar-chart-col">
+          <div class="bar-chart-value">${moeda(totaisAte[m.chave])}</div>
+          <div class="bar-chart-bar" style="background:${cores[i]};height:${(Math.abs(totaisAte[m.chave])/max*160)+10}px"></div>
+          <div class="bar-chart-label">${m.chave}</div>
+        </div>`).join('');
+
+      const totalGeral = Object.values(totaisAte).reduce((s,v)=>s+Math.abs(v),0) || 1;
+      partEl.className = 'bar-chart';
+      partEl.innerHTML = modulos.map((m,i)=>{
+        const pct = Math.abs(totaisAte[m.chave])/totalGeral*100;
+        return `
+        <div class="bar-chart-col">
+          <div class="bar-chart-value">${pct.toLocaleString('pt-BR',{maximumFractionDigits:1})}%</div>
+          <div class="bar-chart-bar" style="background:${cores[i]};height:${(pct/100*160)+10}px"></div>
+          <div class="bar-chart-label">${m.chave}</div>
+        </div>`;
+      }).join('');
+    }
+  }
+  // ================= IMPORTAÇÃO ICMS =================
+  const icmsStore = {}; // competencia -> { rows: [...], importedAt: Date }
+
+  function normalizarTexto(s){
+    return String(s || '')
+      .normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+      .replace(/[\u00A0]/g,' ')
+      .toLowerCase().trim().replace(/[_\-\.:]/g,' ').replace(/\s+/g,' ').trim();
+  }
+
+  const ICMS_COLUNAS = {
+    filial: ['filial'],
+    descricao: ['descricao'],
+    cnpj: ['cnpj'],
+    uf: ['uf'],
+    debito: ['debito'],
+    credito: ['credito'],
+    icmsPlanilha: ['icms planilha'],
+    saldoCredor: ['saldo credor'],
+    difal: ['difal'],
+    antecipacoes: ['antecipacoes','antecipacao'],
+    ajustes: ['ajustes','ajuste'],
+    guia: ['guia']
+  };
+
+  // Ordem posicional real da aba "Apuração ICMS", usada como último recurso
+  // caso os nomes de cabeçalho não sejam reconhecidos por algum motivo.
+  const ICMS_ORDEM_POSICIONAL = ['filial','descricao','cnpj','uf','debito','credito','icmsPlanilha','saldoCredor','difal','antecipacoes','ajustes','guia'];
+
+  const NOME_ABA_ALVO = ['apuracao icms','apuracao de icms','apuracaoicms'];
+  function encontrarAbaApuracao(wb){
+    return wb.SheetNames.find(nome => {
+      const n = normalizarTexto(nome);
+      return NOME_ABA_ALVO.some(alvo => n === alvo) || (n.includes('apuracao') && n.includes('icms'));
+    }) || null;
+  }
+
+  function mapearColunas(headerRow){
+    const mapa = {};
+    const normalizados = headerRow.map(normalizarTexto);
+    Object.keys(ICMS_COLUNAS).forEach(campo=>{
+      const sinonimos = ICMS_COLUNAS[campo];
+      // 1) igualdade exata após normalizar
+      let idx = normalizados.findIndex(h => sinonimos.includes(h));
+      // 2) correspondência parcial (ex: "débito (r$)", "vl. débito", "débito icms")
+      if(idx === -1){
+        idx = normalizados.findIndex(h => h && sinonimos.some(s => h.includes(s)));
+      }
+      if(idx !== -1) mapa[campo] = idx;
+    });
+    return mapa;
+  }
+
+  // Varre as primeiras linhas da planilha procurando a linha de cabeçalho real,
+  // pulando eventuais linhas de título/mescladas acima da tabela.
+  function encontrarCabecalhoIcms(linhas){
+    const limite = Math.min(linhas.length, 10);
+    let melhorIdx = -1, melhorMapa = {}, melhorPontuacao = -1;
+    for(let i=0;i<limite;i++){
+      const mapa = mapearColunas(linhas[i]);
+      const pontuacao = Object.keys(mapa).length;
+      if(pontuacao > melhorPontuacao){
+        melhorPontuacao = pontuacao;
+        melhorIdx = i;
+        melhorMapa = mapa;
+      }
+    }
+    // Precisa reconhecer ao menos 3 colunas para considerar uma linha de cabeçalho válida
+    if(melhorPontuacao >= 3){
+      return {indice: melhorIdx, mapa: melhorMapa, posicional: false};
+    }
+    // Recurso final: assume a primeira linha como cabeçalho (mesmo sem reconhecer nomes)
+    // e usa a ordem fixa de colunas da planilha real (Filial, Descrição, CNPJ, UF, Débito...)
+    const mapaPosicional = {};
+    ICMS_ORDEM_POSICIONAL.forEach((campo, i)=>{ mapaPosicional[campo] = i; });
+    return {indice: 0, mapa: mapaPosicional, posicional: true};
+  }
+
+  function paraNumero(v){
+    if(typeof v === 'number') return v;
+    if(!v) return 0;
+    const n = parseFloat(String(v).replace(/\./g,'').replace(',','.').replace(/[^\d.\-]/g,''));
+    return isNaN(n) ? 0 : n;
+  }
+
+  // ---- Helpers genéricos reaproveitados pelos módulos FOT e DIFAL NC ----
+  function mapearColunasGenerico(headerRow, COLUNAS){
+    const mapa = {};
+    const normalizados = headerRow.map(normalizarTexto);
+    Object.keys(COLUNAS).forEach(campo=>{
+      const sinonimos = COLUNAS[campo];
+      let idx = normalizados.findIndex(h => sinonimos.includes(h));
+      if(idx === -1){
+        idx = normalizados.findIndex(h => h && sinonimos.some(s => h.includes(s)));
+      }
+      if(idx !== -1) mapa[campo] = idx;
+    });
+    return mapa;
+  }
+
+  function encontrarCabecalhoGenerico(linhas, COLUNAS, ORDEM_POSICIONAL){
+    const limite = Math.min(linhas.length, 10);
+    let melhorIdx = -1, melhorMapa = {}, melhorPontuacao = -1;
+    for(let i=0;i<limite;i++){
+      const mapa = mapearColunasGenerico(linhas[i], COLUNAS);
+      const pontuacao = Object.keys(mapa).length;
+      if(pontuacao > melhorPontuacao){
+        melhorPontuacao = pontuacao;
+        melhorIdx = i;
+        melhorMapa = mapa;
+      }
+    }
+    if(melhorPontuacao >= 3){
+      return {indice: melhorIdx, mapa: melhorMapa};
+    }
+    const mapaPosicional = {};
+    ORDEM_POSICIONAL.forEach((campo, i)=>{ mapaPosicional[campo] = i; });
+    return {indice: 0, mapa: mapaPosicional};
+  }
+
+  function encontrarAbaGenerica(wb, nomesAlvo){
+    return wb.SheetNames.find(nome => {
+      const n = normalizarTexto(nome);
+      return nomesAlvo.some(alvo => n === alvo || n.includes(alvo));
+    }) || null;
+  }
+
+
+  function normalizarFilial(v){
+    if(v === null || v === undefined || v === '') return '';
+    let s = String(v).trim();
+    // Excel às vezes guarda o código da filial como número e perde o zero à esquerda
+    // (ex: 1001 em vez de "01001"); padroniza para 5 dígitos antes de checar o prefixo.
+    if(/^\d+$/.test(s) && s.length < 5){
+      s = s.padStart(5, '0');
+    }
+    return s;
+  }
+
+  function moeda(v){
+    return v.toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
+  }
+
+  function mostrarBanner(tipo, msg){
+    const b = document.getElementById('icmsBanner');
+    b.className = 'status-banner show ' + tipo;
+    b.textContent = msg;
+    if(tipo !== 'loading'){
+      setTimeout(()=>{ b.classList.remove('show'); }, 6000);
+    }
+  }
+
+  function atualizarDados(modulo){
+    if(modulo === 'icms'){
+      document.getElementById('icmsFileInput').click();
+      return;
+    }
+    if(modulo === 'faturamento'){
+      document.getElementById('fatFileInput').click();
+      return;
+    }
+    if(modulo === 'fot'){
+      document.getElementById('fotFileInput').click();
+      return;
+    }
+    if(modulo === 'difal'){
+      document.getElementById('difalFileInput').click();
+      return;
+    }
+  }
+
+  function handleIcmsFiles(fileList){
+    if(!fileList || fileList.length === 0) return;
+    const competencia = document.getElementById('icmsCompetenciaTop').value;
+    mostrarBanner('loading', 'Importando ' + fileList.length + ' arquivo(s) para a competência ' + competencia + '...');
+
+    let linhasTotais = [];
+    let arquivosProcessados = 0;
+    let houveErro = false;
+
+    Array.from(fileList).forEach(file=>{
+      const reader = new FileReader();
+      reader.onload = function(e){
+        try{
+          const data = new Uint8Array(e.target.result);
+          const wb = XLSX.read(data, {type:'array'});
+          const nomeAba = encontrarAbaApuracao(wb);
+          if(!nomeAba){
+            throw new Error('Aba "Apuração ICMS" não encontrada em ' + file.name + '. Abas disponíveis: ' + wb.SheetNames.join(', '));
+          }
+          const ws = wb.Sheets[nomeAba];
+          const linhas = XLSX.utils.sheet_to_json(ws, {header:1, defval:''});
+          if(linhas.length < 2) throw new Error('A aba "Apuração ICMS" de ' + file.name + ' está vazia ou sem linhas de dados.');
+          const { indice: indiceCabecalho, mapa } = encontrarCabecalhoIcms(linhas);
+          for(let i=indiceCabecalho+1;i<linhas.length;i++){
+            const linha = linhas[i];
+            if(linha.every(c => c === '' || c === null || c === undefined)) continue;
+            const filialBruta = mapa.filial !== undefined ? linha[mapa.filial] : '';
+            const filialNormalizada = normalizarFilial(filialBruta);
+            if(!filialNormalizada.startsWith('01')) continue; // ignora linhas sem filial "01..." (totais, outras seções, linhas em branco etc.)
+            linhasTotais.push({
+              competencia: competencia,
+              filial: filialNormalizada,
+              descricao: mapa.descricao !== undefined ? String(linha[mapa.descricao]) : 'Não informado',
+              cnpj: mapa.cnpj !== undefined ? String(linha[mapa.cnpj]) : '',
+              uf: mapa.uf !== undefined ? String(linha[mapa.uf]).toUpperCase() : '',
+              debito: mapa.debito !== undefined ? paraNumero(linha[mapa.debito]) : 0,
+              credito: mapa.credito !== undefined ? paraNumero(linha[mapa.credito]) : 0,
+              icmsPlanilha: mapa.icmsPlanilha !== undefined ? paraNumero(linha[mapa.icmsPlanilha]) : 0,
+              saldoCredor: mapa.saldoCredor !== undefined ? paraNumero(linha[mapa.saldoCredor]) : 0,
+              difal: mapa.difal !== undefined ? paraNumero(linha[mapa.difal]) : 0,
+              antecipacoes: mapa.antecipacoes !== undefined ? paraNumero(linha[mapa.antecipacoes]) : 0,
+              ajustes: mapa.ajustes !== undefined ? paraNumero(linha[mapa.ajustes]) : 0,
+              guia: mapa.guia !== undefined ? paraNumero(linha[mapa.guia]) : 0,
+              arquivo: file.name,
+              aba: nomeAba
+            });
+          }
+        } catch(err){
+          houveErro = true;
+          console.error('Erro ao importar', file.name, err);
+          mostrarBanner('error', err.message);
+        } finally{
+          arquivosProcessados++;
+          if(arquivosProcessados === fileList.length){
+            finalizarImportacao(competencia, linhasTotais, houveErro);
+          }
+        }
+      };
+      reader.onerror = function(){
+        houveErro = true;
+        arquivosProcessados++;
+        if(arquivosProcessados === fileList.length){
+          finalizarImportacao(competencia, linhasTotais, houveErro);
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    });
+  }
+
+  function mesclarLinhasIcms(existentes, novas){
+    const mapa = new Map();
+    existentes.forEach(l => mapa.set((l.filial||'') + '|' + (l.uf||'') + '|' + (l.descricao||''), l));
+    novas.forEach(l => mapa.set((l.filial||'') + '|' + (l.uf||'') + '|' + (l.descricao||''), l));
+    return Array.from(mapa.values());
+  }
+
+  function finalizarImportacao(competencia, linhas, houveErro){
+    if(linhas.length === 0){
+      mostrarBanner('error', 'Nenhuma linha com Filial iniciando em "01" foi encontrada. Verifique se o arquivo é a planilha ICMS correta, se os cabeçalhos batem com o esperado, e se os códigos de filial começam com "01".');
+      return;
+    }
+    const existentes = icmsStore[competencia] ? icmsStore[competencia].rows : [];
+    const mescladas = mesclarLinhasIcms(existentes, linhas);
+    icmsStore[competencia] = { rows: mescladas, importedAt: new Date() };
+    document.getElementById('icmsFileInput').value = '';
+
+    if(houveErro){
+      mostrarBanner('success', linhas.length + ' linha(s) importada(s) para ' + competencia + ' (total acumulado: ' + mescladas.length + '). Atenção: um ou mais arquivos apresentaram erro e foram ignorados.');
+    } else {
+      mostrarBanner('success', linhas.length + ' linha(s) importada(s) com sucesso para a competência ' + competencia + ' (total acumulado: ' + mescladas.length + ' linha(s)).');
+    }
+
+    popularFiltrosIcms(mescladas);
+    renderIcmsTable();
+    atualizarHomeIcms();
+    if(typeof atualizarComparativo === 'function') atualizarComparativo();
+  }
+
+  function popularFiltrosIcms(linhas){
+    const filialSel = document.getElementById('icmsFiltroFilial');
+    const ufSel = document.getElementById('icmsFiltroUF');
+    const atualFilial = filialSel.value;
+    const atualUF = ufSel.value;
+
+    const filiais = Array.from(new Set(linhas.map(l=>l.filial + ' — ' + l.descricao))).sort();
+    filialSel.innerHTML = '<option value="">Todas</option>' + filiais.map(f=>{
+      const codigo = f.split(' — ')[0];
+      return `<option value="${codigo}">${f}</option>`;
+    }).join('');
+    if(filiais.some(f=>f.startsWith(atualFilial+' —'))) filialSel.value = atualFilial;
+
+    const ufs = Array.from(new Set(linhas.map(l=>l.uf).filter(Boolean))).sort();
+    ufSel.innerHTML = '<option value="">Todas</option>' + ufs.map(u=>`<option value="${u}">${u}</option>`).join('');
+    if(ufs.includes(atualUF)) ufSel.value = atualUF;
+  }
+
+  function onIcmsCompetenciaChange(fromFiltro){
+    const topSel = document.getElementById('icmsCompetenciaTop');
+    const filtroSel = document.getElementById('icmsCompetenciaFiltro');
+    const valor = fromFiltro ? filtroSel.value : topSel.value;
+    topSel.value = valor;
+    filtroSel.value = valor;
+    const dados = icmsStore[valor];
+    popularFiltrosIcms(dados ? dados.rows : []);
+    renderIcmsTable();
+  }
+
+  function limparFiltrosIcms(){
+    document.getElementById('icmsFiltroFilial').value = '';
+    document.getElementById('icmsFiltroUF').value = '';
+    renderIcmsTable();
+  }
+
+  function fmtNeg(v){
+    return v < 0 ? 'val-neg' : '';
+  }
+
+  function renderIcmsTable(){
+    const competencia = document.getElementById('icmsCompetenciaTop').value;
+    const dados = icmsStore[competencia];
+    const tbody = document.getElementById('icmsTableBody');
+    const lastUpdateEl = document.getElementById('icmsLastUpdate');
+
+    if(!dados){
+      tbody.innerHTML = `<tr class="empty-row"><td colspan="12">
+        <div class="empty-icon"><svg width="34" height="34" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M3 9h18" stroke="currentColor" stroke-width="1.5"/></svg></div>
+        <div class="empty-title">Nenhum dado carregado</div>
+        <div class="empty-sub">Clique em "Atualizar Dados" para importar a planilha de ICMS da competência ${competencia}.</div>
+      </td></tr>`;
+      lastUpdateEl.innerHTML = '<span class="dot"></span>Nenhuma importação para ' + competencia;
+      resetIcmsKpis();
+      resetIcmsCharts();
+      return;
+    }
+
+    const filial = document.getElementById('icmsFiltroFilial').value;
+    const uf = document.getElementById('icmsFiltroUF').value;
+    let linhas = dados.rows;
+    if(filial) linhas = linhas.filter(l=>l.filial === filial);
+    if(uf) linhas = linhas.filter(l=>l.uf === uf);
+
+    if(linhas.length === 0){
+      tbody.innerHTML = `<tr class="empty-row"><td colspan="12">
+        <div class="empty-title">Nenhuma linha para os filtros selecionados</div>
+        <div class="empty-sub">Ajuste ou limpe os filtros para ver os dados importados desta competência.</div>
+      </td></tr>`;
+    } else {
+      tbody.innerHTML = linhas.map(l => `
+        <tr>
+          <td>${l.filial}</td>
+          <td>${l.descricao}</td>
+          <td class="mono">${l.cnpj}</td>
+          <td>${l.uf || '—'}</td>
+          <td class="mono">${moeda(l.debito)}</td>
+          <td class="mono">${moeda(l.credito)}</td>
+          <td class="mono ${fmtNeg(l.icmsPlanilha)}">${moeda(l.icmsPlanilha)}</td>
+          <td class="mono">${moeda(l.saldoCredor)}</td>
+          <td class="mono ${fmtNeg(l.difal)}">${moeda(l.difal)}</td>
+          <td class="mono ${fmtNeg(l.antecipacoes)}">${l.antecipacoes ? moeda(l.antecipacoes) : ''}</td>
+          <td class="mono ${fmtNeg(l.ajustes)}">${l.ajustes ? moeda(l.ajustes) : ''}</td>
+          <td class="mono">${moeda(l.guia)}</td>
+        </tr>`).join('');
+    }
+
+    document.getElementById('icmsLastUpdate').innerHTML =
+      '<span class="dot ok"></span>Atualizado em ' + dados.importedAt.toLocaleDateString('pt-BR') + ' às ' + dados.importedAt.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+
+    atualizarIcmsKpis(linhas);
+    atualizarIcmsCharts(competencia);
+  }
+
+  function resetIcmsKpis(){
+    document.getElementById('icmsKpiRecolher').textContent = '—';
+    document.getElementById('icmsKpiCredito').textContent = '—';
+    document.getElementById('icmsKpiDebito').textContent = '—';
+    document.getElementById('icmsKpiGuias').textContent = '—';
+    ['icmsKpiRecolher','icmsKpiCredito','icmsKpiDebito','icmsKpiGuias'].forEach(id=>{
+      document.getElementById(id).classList.add('empty');
+    });
+    document.getElementById('icmsKpiRecolherNote').textContent = 'Sem dados no período';
+    document.getElementById('icmsKpiCreditoNote').textContent = 'Sem dados no período';
+    document.getElementById('icmsKpiDebitoNote').textContent = 'Sem dados no período';
+    document.getElementById('icmsKpiGuiasNote').textContent = 'Sem dados no período';
+  }
+
+  function atualizarIcmsKpis(linhas){
+    const debito = linhas.reduce((s,l)=>s+l.debito,0);
+    const credito = linhas.reduce((s,l)=>s+l.credito,0);
+    const icmsPlanilha = linhas.reduce((s,l)=>s+l.icmsPlanilha,0);
+    const guia = linhas.reduce((s,l)=>s+l.guia,0);
+
+    ['icmsKpiRecolher','icmsKpiCredito','icmsKpiDebito','icmsKpiGuias'].forEach(id=>document.getElementById(id).classList.remove('empty'));
+    document.getElementById('icmsKpiDebito').textContent = moeda(debito);
+    document.getElementById('icmsKpiCredito').textContent = moeda(credito);
+    document.getElementById('icmsKpiRecolher').textContent = moeda(icmsPlanilha);
+    document.getElementById('icmsKpiRecolher').classList.toggle('val-neg', icmsPlanilha < 0);
+    document.getElementById('icmsKpiGuias').textContent = moeda(guia);
+
+    document.getElementById('icmsKpiDebitoNote').textContent = linhas.length + ' filial(is)';
+    document.getElementById('icmsKpiCreditoNote').textContent = linhas.length + ' filial(is)';
+    document.getElementById('icmsKpiRecolherNote').textContent = 'Coluna "ICMS Planilha"';
+    document.getElementById('icmsKpiGuiasNote').textContent = 'Soma da coluna "Guia"';
+    ['icmsKpiDebitoNote','icmsKpiCreditoNote','icmsKpiRecolherNote','icmsKpiGuiasNote'].forEach(id=>{
+      document.getElementById(id).className = 'kpi-delta neutral';
+    });
+  }
+
+  function limparBaseIcms(){
+    const competencia = document.getElementById('icmsCompetenciaTop').value;
+    if(!icmsStore[competencia]){
+      mostrarBanner('error', 'Não há dados importados para a competência ' + competencia + '.');
+      return;
+    }
+    if(!confirm('Isso vai apagar os dados de ICMS importados para a competência ' + competencia + ' nesta sessão. Deseja continuar?')) return;
+    delete icmsStore[competencia];
+    popularFiltrosIcms([]);
+    renderIcmsTable();
+    document.getElementById('homeIcmsUltima').textContent = '—';
+    document.getElementById('homeIcmsCompetencia').textContent = competencia;
+    const pill = document.getElementById('homeIcmsStatus');
+    pill.textContent = 'Sem dados';
+    pill.style.background = '';
+    pill.style.color = '';
+    mostrarBanner('success', 'Base de ICMS da competência ' + competencia + ' foi limpa.');
+    if(typeof atualizarComparativo === 'function') atualizarComparativo();
+  }
+
+  function resetIcmsCharts(){
+    document.getElementById('icmsChartEvolucao').innerHTML = `
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none"><path d="M4 19V5M4 19h16M8 15l3-3 3 2 4-6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div class="chart-placeholder-text">Espaço reservado para gráfico</div>`;
+    document.getElementById('icmsChartTipo').innerHTML = `
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.6"/><path d="M12 4v8l6 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <div class="chart-placeholder-text">Espaço reservado para gráfico</div>`;
+    document.getElementById('icmsChartEvolucao').className = 'chart-placeholder';
+    document.getElementById('icmsChartTipo').className = 'chart-placeholder';
+  }
+
+  function agruparPorUF(linhas, campo){
+    const porUF = new Map();
+    linhas.forEach(l=>{
+      const uf = l.uf || 'Não informado';
+      porUF.set(uf, (porUF.get(uf)||0) + (l[campo]||0));
+    });
+    return Array.from(porUF.entries()).sort((a,b)=> Math.abs(b[1]) - Math.abs(a[1]));
+  }
+
+  const UF_PARA_REGIAO = {
+    AC:'Norte', AP:'Norte', AM:'Norte', PA:'Norte', RO:'Norte', RR:'Norte', TO:'Norte',
+    AL:'Nordeste', BA:'Nordeste', CE:'Nordeste', MA:'Nordeste', PB:'Nordeste', PE:'Nordeste', PI:'Nordeste', RN:'Nordeste', SE:'Nordeste',
+    DF:'Centro-Oeste', GO:'Centro-Oeste', MS:'Centro-Oeste', MT:'Centro-Oeste',
+    ES:'Sudeste', MG:'Sudeste', RJ:'Sudeste', SP:'Sudeste',
+    PR:'Sul', RS:'Sul', SC:'Sul'
+  };
+  function ufParaRegiao(uf){ return UF_PARA_REGIAO[uf] || 'Não informado'; }
+
+  function agruparPorRegiao(linhas, campo){
+    const porRegiao = new Map();
+    linhas.forEach(l=>{
+      const regiao = ufParaRegiao(l.uf);
+      porRegiao.set(regiao, (porRegiao.get(regiao)||0) + (l[campo]||0));
+    });
+    return Array.from(porRegiao.entries()).sort((a,b)=> Math.abs(b[1]) - Math.abs(a[1]));
+  }
+
+  function agruparDoisCamposPorRegiao(linhas, campoA, campoB){
+    const porRegiao = new Map();
+    linhas.forEach(l=>{
+      const regiao = ufParaRegiao(l.uf);
+      const atual = porRegiao.get(regiao) || {a:0, b:0};
+      atual.a += (l[campoA]||0);
+      atual.b += (l[campoB]||0);
+      porRegiao.set(regiao, atual);
+    });
+    return Array.from(porRegiao.entries())
+      .map(([regiao, v]) => [regiao, v.a, v.b])
+      .sort((x,y)=> Math.abs(y[1]) - Math.abs(x[1]));
+  }
+
+  function moedaCompacta(v){
+    const sinal = v < 0 ? '-' : '';
+    const abs = Math.abs(v);
+    let corpo;
+    if(abs >= 1000000) corpo = (abs/1000000).toLocaleString('pt-BR',{maximumFractionDigits:1}) + 'M';
+    else if(abs >= 1000) corpo = (abs/1000).toLocaleString('pt-BR',{maximumFractionDigits:0}) + 'k';
+    else corpo = abs.toLocaleString('pt-BR',{maximumFractionDigits:0});
+    return sinal + 'R$ ' + corpo;
+  }
+
+  // modo 'scroll' (padrão, comportamento antigo) ou 'fit' (encolhe para caber sem barra de rolagem)
+  function renderBarChartUF(elId, dadosUF, modo){
+    const el = document.getElementById(elId);
+    const max = Math.max(...dadosUF.map(d=>Math.abs(d[1])), 1);
+    const fit = modo === 'fit';
+    el.className = 'bar-chart' + (fit ? ' bar-chart-fit' : '');
+    el.innerHTML = dadosUF.map(([uf,val])=>`
+      <div class="bar-chart-col${fit ? ' bar-chart-col-fit' : ''}">
+        <div class="bar-chart-value">${fit ? moedaCompacta(val) : moeda(val)}</div>
+        <div class="bar-chart-bar ${val<0 ? 'secondary' : ''}" style="height:${(Math.abs(val)/max*160)+10}px"></div>
+        <div class="bar-chart-label">${uf}</div>
+      </div>`).join('');
+  }
+
+  function agruparDoisCamposPorUF(linhas, campoA, campoB){
+    const porUF = new Map();
+    linhas.forEach(l=>{
+      const uf = l.uf || 'Não informado';
+      const atual = porUF.get(uf) || {a:0, b:0};
+      atual.a += (l[campoA]||0);
+      atual.b += (l[campoB]||0);
+      porUF.set(uf, atual);
+    });
+    return Array.from(porUF.entries())
+      .map(([uf, v]) => [uf, v.a, v.b])
+      .sort((x,y)=> Math.abs(y[1]) - Math.abs(x[1]));
+  }
+
+  function renderBarChartUFDuplo(elId, dadosUF, labelA, labelB, modo){
+    const el = document.getElementById(elId);
+    const max = Math.max(...dadosUF.map(d=>Math.max(Math.abs(d[1]), Math.abs(d[2]))), 1);
+    const fit = modo === 'fit';
+    el.className = 'bar-chart' + (fit ? ' bar-chart-fit' : '');
+    const larguraBarra = fit ? 22 : 20;
+    el.innerHTML =
+      `<div style="position:absolute;top:10px;right:16px;display:flex;gap:14px;font-size:11px;color:var(--text-muted);">
+        <span style="display:flex;align-items:center;gap:5px;"><span style="width:10px;height:10px;border-radius:2px;background:var(--chart-1);display:inline-block;"></span>${labelA}</span>
+        <span style="display:flex;align-items:center;gap:5px;"><span style="width:10px;height:10px;border-radius:2px;background:var(--chart-2);display:inline-block;"></span>${labelB}</span>
+      </div>` +
+      dadosUF.map(([uf,a,b])=>`
+      <div class="bar-chart-col${fit ? ' bar-chart-col-fit' : ''}"${fit ? '' : ' style="min-width:92px;"'}>
+        <div style="display:flex;align-items:flex-end;gap:4px;height:170px;">
+          <div style="display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;">
+            <div class="bar-chart-value">${fit ? moedaCompacta(a) : moeda(a)}</div>
+            <div class="bar-chart-bar" style="width:${larguraBarra}px;height:${(Math.abs(a)/max*140)+8}px"></div>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;">
+            <div class="bar-chart-value">${fit ? moedaCompacta(b) : moeda(b)}</div>
+            <div class="bar-chart-bar" style="width:${larguraBarra}px;background:var(--chart-2);height:${(Math.abs(b)/max*140)+8}px"></div>
+          </div>
+        </div>
+        <div class="bar-chart-label">${uf}</div>
+      </div>`).join('');
+    el.style.position = 'relative';
+  }
+
+  function atualizarIcmsCharts(competenciaAtual){
+    const linhas = icmsStore[competenciaAtual].rows;
+
+    // Total de Guia por estado (UF) — somente valores acima de zero
+    renderBarChartUF('icmsChartEvolucao', agruparPorUF(linhas, 'guia').filter(([,v])=>v>0), 'fit');
+
+    // Total de DIFAL por estado (UF) — somente valores acima de zero
+    renderBarChartUF('icmsChartTipo', agruparPorUF(linhas, 'difal').filter(([,v])=>v>0), 'fit');
+  }
+
+  function atualizarHomeIcms(){
+    const competencia = document.getElementById('icmsCompetenciaTop').value;
+    const dados = icmsStore[competencia];
+    if(!dados) return;
+    document.getElementById('homeIcmsUltima').textContent = dados.importedAt.toLocaleDateString('pt-BR') + ' ' + dados.importedAt.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+    document.getElementById('homeIcmsCompetencia').textContent = competencia;
+    const pill = document.getElementById('homeIcmsStatus');
+    pill.textContent = 'Dados carregados';
+    pill.style.background = 'var(--green-bg)';
+    pill.style.color = 'var(--green)';
+  }
+
+  // ================= IMPORTAÇÃO FATURAMENTO =================
+  const fatStore = {}; // competencia -> { rows: [...], importedAt: Date }
+
+  const FAT_COLUNAS = {
+    filial: ['codigo','filial'],
+    descricao: ['descricao'],
+    cnpj: ['cnpj'],
+    uf: ['uf'],
+    faturamentoBruto: ['faturamento bruto','fat bruto','bruto'],
+    devolucoes: ['devolucoes','devolucao'],
+    faturamentoLiquido: ['faturamento liquido','fat liquido','liquido']
+  };
+  const FAT_ORDEM_POSICIONAL = ['filial','descricao','cnpj','uf','faturamentoBruto','devolucoes','faturamentoLiquido'];
+  const NOME_ABA_ALVO_FAT = ['faturamento'];
+
+  function encontrarAbaFaturamento(wb){
+    return wb.SheetNames.find(nome => {
+      const n = normalizarTexto(nome);
+      return NOME_ABA_ALVO_FAT.some(alvo => n === alvo) || n.includes('faturamento');
+    }) || null;
+  }
+
+  function mapearColunasFat(headerRow){
+    const mapa = {};
+    const normalizados = headerRow.map(normalizarTexto);
+    Object.keys(FAT_COLUNAS).forEach(campo=>{
+      const sinonimos = FAT_COLUNAS[campo];
+      let idx = normalizados.findIndex(h => sinonimos.includes(h));
+      if(idx === -1){
+        idx = normalizados.findIndex(h => h && sinonimos.some(s => h.includes(s)));
+      }
+      if(idx !== -1) mapa[campo] = idx;
+    });
+    return mapa;
+  }
+
+  function encontrarCabecalhoFat(linhas){
+    const limite = Math.min(linhas.length, 10);
+    let melhorIdx = -1, melhorMapa = {}, melhorPontuacao = -1;
+    for(let i=0;i<limite;i++){
+      const mapa = mapearColunasFat(linhas[i]);
+      const pontuacao = Object.keys(mapa).length;
+      if(pontuacao > melhorPontuacao){
+        melhorPontuacao = pontuacao;
+        melhorIdx = i;
+        melhorMapa = mapa;
+      }
+    }
+    if(melhorPontuacao >= 3){
+      return {indice: melhorIdx, mapa: melhorMapa, posicional: false};
+    }
+    const mapaPosicional = {};
+    FAT_ORDEM_POSICIONAL.forEach((campo, i)=>{ mapaPosicional[campo] = i; });
+    return {indice: 0, mapa: mapaPosicional, posicional: true};
+  }
+
+  function handleFatFiles(fileList){
+    if(!fileList || fileList.length === 0) return;
+    const competencia = document.getElementById('fatCompetenciaTop').value;
+    mostrarBannerFat('loading', 'Importando ' + fileList.length + ' arquivo(s) para a competência ' + competencia + '...');
+
+    let linhasTotais = [];
+    let arquivosProcessados = 0;
+    let houveErro = false;
+
+    Array.from(fileList).forEach(file=>{
+      const reader = new FileReader();
+      reader.onload = function(e){
+        try{
+          const data = new Uint8Array(e.target.result);
+          const wb = XLSX.read(data, {type:'array'});
+          const nomeAba = encontrarAbaFaturamento(wb);
+          if(!nomeAba){
+            throw new Error('Aba "Faturamento" não encontrada em ' + file.name + '. Abas disponíveis: ' + wb.SheetNames.join(', '));
+          }
+          const ws = wb.Sheets[nomeAba];
+          const linhas = XLSX.utils.sheet_to_json(ws, {header:1, defval:''});
+          if(linhas.length < 2) throw new Error('A aba "Faturamento" de ' + file.name + ' está vazia ou sem linhas de dados.');
+          const { indice: indiceCabecalho, mapa } = encontrarCabecalhoFat(linhas);
+          for(let i=indiceCabecalho+1;i<linhas.length;i++){
+            const linha = linhas[i];
+            if(linha.every(c => c === '' || c === null || c === undefined)) continue;
+            const filialBruta = mapa.filial !== undefined ? linha[mapa.filial] : '';
+            const filialNormalizada = normalizarFilial(filialBruta);
+            if(!filialNormalizada.startsWith('01')) continue; // ignora linhas sem filial "01..." (totais, outras seções, linhas em branco etc.)
+            linhasTotais.push({
+              competencia: competencia,
+              filial: filialNormalizada,
+              descricao: mapa.descricao !== undefined ? String(linha[mapa.descricao]) : 'Não informado',
+              cnpj: mapa.cnpj !== undefined ? String(linha[mapa.cnpj]) : '',
+              uf: mapa.uf !== undefined ? String(linha[mapa.uf]).toUpperCase() : '',
+              faturamentoBruto: mapa.faturamentoBruto !== undefined ? paraNumero(linha[mapa.faturamentoBruto]) : 0,
+              devolucoes: mapa.devolucoes !== undefined ? paraNumero(linha[mapa.devolucoes]) : 0,
+              faturamentoLiquido: mapa.faturamentoLiquido !== undefined ? paraNumero(linha[mapa.faturamentoLiquido]) : 0,
+              arquivo: file.name,
+              aba: nomeAba
+            });
+          }
+        } catch(err){
+          houveErro = true;
+          console.error('Erro ao importar', file.name, err);
+          mostrarBannerFat('error', err.message);
+        } finally{
+          arquivosProcessados++;
+          if(arquivosProcessados === fileList.length){
+            finalizarImportacaoFat(competencia, linhasTotais, houveErro);
+          }
+        }
+      };
+      reader.onerror = function(){
+        houveErro = true;
+        arquivosProcessados++;
+        if(arquivosProcessados === fileList.length){
+          finalizarImportacaoFat(competencia, linhasTotais, houveErro);
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    });
+  }
+
+  function mostrarBannerFat(tipo, msg){
+    const b = document.getElementById('fatBanner');
+    b.className = 'status-banner show ' + tipo;
+    b.textContent = msg;
+    if(tipo !== 'loading'){
+      setTimeout(()=>{ b.classList.remove('show'); }, 6000);
+    }
+  }
+
+  function mesclarLinhasFat(existentes, novas){
+    const mapa = new Map();
+    existentes.forEach(l => mapa.set((l.filial||'') + '|' + (l.uf||'') + '|' + (l.descricao||''), l));
+    novas.forEach(l => mapa.set((l.filial||'') + '|' + (l.uf||'') + '|' + (l.descricao||''), l));
+    return Array.from(mapa.values());
+  }
+
+  function finalizarImportacaoFat(competencia, linhas, houveErro){
+    if(linhas.length === 0){
+      mostrarBannerFat('error', 'Nenhuma linha com Filial iniciando em "01" foi encontrada. Verifique se o arquivo é a planilha de Faturamento correta, se os cabeçalhos batem com o esperado, e se os códigos de filial começam com "01".');
+      return;
+    }
+    const existentes = fatStore[competencia] ? fatStore[competencia].rows : [];
+    const mescladas = mesclarLinhasFat(existentes, linhas);
+    fatStore[competencia] = { rows: mescladas, importedAt: new Date() };
+    document.getElementById('fatFileInput').value = '';
+
+    if(houveErro){
+      mostrarBannerFat('success', linhas.length + ' linha(s) importada(s) para ' + competencia + ' (total acumulado: ' + mescladas.length + '). Atenção: um ou mais arquivos apresentaram erro e foram ignorados.');
+    } else {
+      mostrarBannerFat('success', linhas.length + ' linha(s) importada(s) com sucesso para a competência ' + competencia + ' (total acumulado: ' + mescladas.length + ' linha(s)).');
+    }
+
+    popularFiltrosFat(mescladas);
+    renderFatTable();
+    atualizarHomeFat();
+    if(typeof atualizarComparativo === 'function') atualizarComparativo();
+  }
+
+  function popularFiltrosFat(linhas){
+    const filialSel = document.getElementById('fatFiltroFilial');
+    const ufSel = document.getElementById('fatFiltroUF');
+    const atualFilial = filialSel.value;
+    const atualUF = ufSel.value;
+
+    const filiais = Array.from(new Set(linhas.map(l=>l.filial + ' — ' + l.descricao))).sort();
+    filialSel.innerHTML = '<option value="">Todas</option>' + filiais.map(f=>{
+      const codigo = f.split(' — ')[0];
+      return `<option value="${codigo}">${f}</option>`;
+    }).join('');
+    if(filiais.some(f=>f.startsWith(atualFilial+' —'))) filialSel.value = atualFilial;
+
+    const ufs = Array.from(new Set(linhas.map(l=>l.uf).filter(Boolean))).sort();
+    ufSel.innerHTML = '<option value="">Todas</option>' + ufs.map(u=>`<option value="${u}">${u}</option>`).join('');
+    if(ufs.includes(atualUF)) ufSel.value = atualUF;
+  }
+
+  function onFatCompetenciaChange(fromFiltro){
+    const topSel = document.getElementById('fatCompetenciaTop');
+    const filtroSel = document.getElementById('fatCompetenciaFiltro');
+    const valor = fromFiltro ? filtroSel.value : topSel.value;
+    topSel.value = valor;
+    filtroSel.value = valor;
+    const dados = fatStore[valor];
+    popularFiltrosFat(dados ? dados.rows : []);
+    renderFatTable();
+  }
+
+  function limparFiltrosFat(){
+    document.getElementById('fatFiltroFilial').value = '';
+    document.getElementById('fatFiltroUF').value = '';
+    renderFatTable();
+  }
+
+  function renderFatTable(){
+    const competencia = document.getElementById('fatCompetenciaTop').value;
+    const dados = fatStore[competencia];
+    const tbody = document.getElementById('fatTableBody');
+    const lastUpdateEl = document.getElementById('fatLastUpdate');
+
+    if(!dados){
+      tbody.innerHTML = `<tr class="empty-row"><td colspan="7">
+        <div class="empty-icon"><svg width="34" height="34" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M3 9h18" stroke="currentColor" stroke-width="1.5"/></svg></div>
+        <div class="empty-title">Nenhum dado carregado</div>
+        <div class="empty-sub">Clique em "Atualizar Dados" para importar a planilha de Faturamento da competência ${competencia}.</div>
+      </td></tr>`;
+      lastUpdateEl.innerHTML = '<span class="dot"></span>Nenhuma importação para ' + competencia;
+      resetFatKpis();
+      resetFatCharts();
+      return;
+    }
+
+    const filial = document.getElementById('fatFiltroFilial').value;
+    const uf = document.getElementById('fatFiltroUF').value;
+    let linhas = dados.rows;
+    if(filial) linhas = linhas.filter(l=>l.filial === filial);
+    if(uf) linhas = linhas.filter(l=>l.uf === uf);
+
+    if(linhas.length === 0){
+      tbody.innerHTML = `<tr class="empty-row"><td colspan="7">
+        <div class="empty-title">Nenhuma linha para os filtros selecionados</div>
+        <div class="empty-sub">Ajuste ou limpe os filtros para ver os dados importados desta competência.</div>
+      </td></tr>`;
+    } else {
+      tbody.innerHTML = linhas.map(l => `
+        <tr>
+          <td>${l.filial}</td>
+          <td>${l.descricao}</td>
+          <td class="mono">${l.cnpj}</td>
+          <td>${l.uf || '—'}</td>
+          <td class="mono">${moeda(l.faturamentoBruto)}</td>
+          <td class="mono ${fmtNeg(l.devolucoes)}">${l.devolucoes ? moeda(l.devolucoes) : ''}</td>
+          <td class="mono">${moeda(l.faturamentoLiquido)}</td>
+        </tr>`).join('');
+    }
+
+    document.getElementById('fatLastUpdate').innerHTML =
+      '<span class="dot ok"></span>Atualizado em ' + dados.importedAt.toLocaleDateString('pt-BR') + ' às ' + dados.importedAt.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+
+    atualizarFatKpis(linhas);
+    atualizarFatCharts(competencia);
+  }
+
+  function resetFatKpis(){
+    document.getElementById('fatKpiBruto').textContent = '—';
+    document.getElementById('fatKpiDevolucoes').textContent = '—';
+    document.getElementById('fatKpiLiquido').textContent = '—';
+    ['fatKpiBruto','fatKpiDevolucoes','fatKpiLiquido'].forEach(id=>{
+      document.getElementById(id).classList.add('empty');
+    });
+    document.getElementById('fatKpiBrutoNote').textContent = 'Sem dados no período';
+    document.getElementById('fatKpiDevolucoesNote').textContent = 'Sem dados no período';
+    document.getElementById('fatKpiLiquidoNote').textContent = 'Sem dados no período';
+  }
+
+  function atualizarFatKpis(linhas){
+    const bruto = linhas.reduce((s,l)=>s+l.faturamentoBruto,0);
+    const devolucoes = linhas.reduce((s,l)=>s+l.devolucoes,0);
+    const liquido = linhas.reduce((s,l)=>s+l.faturamentoLiquido,0);
+
+    ['fatKpiBruto','fatKpiDevolucoes','fatKpiLiquido'].forEach(id=>document.getElementById(id).classList.remove('empty'));
+    document.getElementById('fatKpiBruto').textContent = moeda(bruto);
+    document.getElementById('fatKpiDevolucoes').textContent = moeda(devolucoes);
+    document.getElementById('fatKpiLiquido').textContent = moeda(liquido);
+
+    document.getElementById('fatKpiBrutoNote').textContent = linhas.length + ' filial(is)';
+    document.getElementById('fatKpiDevolucoesNote').textContent = 'Soma da coluna "Devoluções"';
+    document.getElementById('fatKpiLiquidoNote').textContent = 'Bruto − devoluções';
+    ['fatKpiBrutoNote','fatKpiDevolucoesNote','fatKpiLiquidoNote'].forEach(id=>{
+      document.getElementById(id).className = 'kpi-delta neutral';
+    });
+  }
+
+  function limparBaseFat(){
+    const competencia = document.getElementById('fatCompetenciaTop').value;
+    if(!fatStore[competencia]){
+      mostrarBannerFat('error', 'Não há dados importados para a competência ' + competencia + '.');
+      return;
+    }
+    if(!confirm('Isso vai apagar os dados de Faturamento importados para a competência ' + competencia + ' nesta sessão. Deseja continuar?')) return;
+    delete fatStore[competencia];
+    popularFiltrosFat([]);
+    renderFatTable();
+    document.getElementById('homeFatUltima').textContent = '—';
+    document.getElementById('homeFatCompetencia').textContent = competencia;
+    const pill = document.getElementById('homeFatStatus');
+    pill.textContent = 'Sem dados';
+    pill.style.background = '';
+    pill.style.color = '';
+    mostrarBannerFat('success', 'Base de Faturamento da competência ' + competencia + ' foi limpa.');
+    if(typeof atualizarComparativo === 'function') atualizarComparativo();
+  }
+
+  function resetFatCharts(){
+    document.getElementById('fatChartBruto').className = 'chart-placeholder';
+    document.getElementById('fatChartBruto').innerHTML = `
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none"><path d="M4 19V5M4 19h16M8 15l3-3 3 2 4-6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div class="chart-placeholder-text">Espaço reservado para gráfico</div>`;
+    document.getElementById('fatChartLiquido').className = 'chart-placeholder';
+    document.getElementById('fatChartLiquido').innerHTML = `
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.6"/><path d="M12 4v8l6 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <div class="chart-placeholder-text">Espaço reservado para gráfico</div>`;
+  }
+
+  function atualizarFatCharts(competenciaAtual){
+    const linhas = fatStore[competenciaAtual].rows;
+    renderBarChartUFDuplo('fatChartBruto', agruparDoisCamposPorRegiao(linhas, 'faturamentoBruto','devolucoes'), 'Faturamento Bruto', 'Devolução', 'fit');
+    renderBarChartUF('fatChartLiquido', agruparPorRegiao(linhas, 'faturamentoLiquido'), 'fit');
+  }
+
+  function atualizarHomeFat(){
+    const competencia = document.getElementById('fatCompetenciaTop').value;
+    const dados = fatStore[competencia];
+    if(!dados) return;
+    document.getElementById('homeFatUltima').textContent = dados.importedAt.toLocaleDateString('pt-BR') + ' ' + dados.importedAt.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+    document.getElementById('homeFatCompetencia').textContent = competencia;
+    const pill = document.getElementById('homeFatStatus');
+    pill.textContent = 'Dados carregados';
+    pill.style.background = 'var(--green-bg)';
+    pill.style.color = 'var(--green)';
+  }
+
+  // ================= IMPORTAÇÃO FOT =================
+  const fotStore = {};
+  const FOT_COLUNAS = {
+    filial: ['codigo','filial'],
+    descricao: ['descricao'],
+    cnpj: ['cnpj'],
+    uf: ['uf'],
+    baseFot: ['base fot','base'],
+    beneficioPercentual: ['beneficio','beneficio %','percentual beneficio'],
+    valorApurado: ['valor apurado','apurado'],
+    guia: ['guia']
+  };
+  const FOT_ORDEM_POSICIONAL = ['filial','descricao','cnpj','uf','baseFot','beneficioPercentual','valorApurado','guia'];
+  const NOME_ABA_ALVO_FOT = ['fot'];
+
+  function mostrarBannerFot(tipo, msg){
+    const b = document.getElementById('fotBanner');
+    b.className = 'status-banner show ' + tipo;
+    b.textContent = msg;
+    if(tipo !== 'loading'){ setTimeout(()=>{ b.classList.remove('show'); }, 6000); }
+  }
+
+  function handleFotFiles(fileList){
+    if(!fileList || fileList.length === 0) return;
+    const competencia = document.getElementById('fotCompetenciaTop').value;
+    mostrarBannerFot('loading', 'Importando ' + fileList.length + ' arquivo(s) para a competência ' + competencia + '...');
+    let linhasTotais = [], arquivosProcessados = 0, houveErro = false;
+
+    Array.from(fileList).forEach(file=>{
+      const reader = new FileReader();
+      reader.onload = function(e){
+        try{
+          const data = new Uint8Array(e.target.result);
+          const wb = XLSX.read(data, {type:'array'});
+          const nomeAba = encontrarAbaGenerica(wb, NOME_ABA_ALVO_FOT);
+          if(!nomeAba) throw new Error('Aba "FOT" não encontrada em ' + file.name + '. Abas disponíveis: ' + wb.SheetNames.join(', '));
+          const ws = wb.Sheets[nomeAba];
+          const linhas = XLSX.utils.sheet_to_json(ws, {header:1, defval:''});
+          if(linhas.length < 2) throw new Error('A aba "FOT" de ' + file.name + ' está vazia ou sem linhas de dados.');
+          const { indice: indiceCabecalho, mapa } = encontrarCabecalhoGenerico(linhas, FOT_COLUNAS, FOT_ORDEM_POSICIONAL);
+          for(let i=indiceCabecalho+1;i<linhas.length;i++){
+            const linha = linhas[i];
+            if(linha.every(c => c === '' || c === null || c === undefined)) continue;
+            const filialNormalizada = normalizarFilial(mapa.filial !== undefined ? linha[mapa.filial] : '');
+            if(!filialNormalizada.startsWith('01')) continue;
+            linhasTotais.push({
+              competencia: competencia,
+              filial: filialNormalizada,
+              descricao: mapa.descricao !== undefined ? String(linha[mapa.descricao]) : 'Não informado',
+              cnpj: mapa.cnpj !== undefined ? String(linha[mapa.cnpj]) : '',
+              uf: mapa.uf !== undefined ? String(linha[mapa.uf]).toUpperCase() : '',
+              baseFot: mapa.baseFot !== undefined ? paraNumero(linha[mapa.baseFot]) : 0,
+              beneficioPercentual: mapa.beneficioPercentual !== undefined ? paraNumero(linha[mapa.beneficioPercentual]) : 0,
+              valorApurado: mapa.valorApurado !== undefined ? paraNumero(linha[mapa.valorApurado]) : 0,
+              guia: mapa.guia !== undefined ? paraNumero(linha[mapa.guia]) : 0,
+              arquivo: file.name, aba: nomeAba
+            });
+          }
+        } catch(err){
+          houveErro = true;
+          console.error('Erro ao importar', file.name, err);
+          mostrarBannerFot('error', err.message);
+        } finally{
+          arquivosProcessados++;
+          if(arquivosProcessados === fileList.length) finalizarImportacaoFot(competencia, linhasTotais, houveErro);
+        }
+      };
+      reader.onerror = function(){
+        houveErro = true; arquivosProcessados++;
+        if(arquivosProcessados === fileList.length) finalizarImportacaoFot(competencia, linhasTotais, houveErro);
+      };
+      reader.readAsArrayBuffer(file);
+    });
+  }
+
+  function mesclarLinhasGenerico(existentes, novas){
+    const mapa = new Map();
+    existentes.forEach(l => mapa.set((l.filial||'') + '|' + (l.uf||'') + '|' + (l.descricao||''), l));
+    novas.forEach(l => mapa.set((l.filial||'') + '|' + (l.uf||'') + '|' + (l.descricao||''), l));
+    return Array.from(mapa.values());
+  }
+
+  function finalizarImportacaoFot(competencia, linhas, houveErro){
+    if(linhas.length === 0){
+      mostrarBannerFot('error', 'Nenhuma linha com Filial iniciando em "01" foi encontrada. Verifique se o arquivo é a planilha de FOT correta e se os cabeçalhos batem com o esperado.');
+      return;
+    }
+    const existentes = fotStore[competencia] ? fotStore[competencia].rows : [];
+    const mescladas = mesclarLinhasGenerico(existentes, linhas);
+    fotStore[competencia] = { rows: mescladas, importedAt: new Date() };
+    document.getElementById('fotFileInput').value = '';
+    mostrarBannerFot('success', linhas.length + ' linha(s) importada(s) para ' + competencia + (houveErro ? ' (com erros em algum arquivo)' : '') + ' — total acumulado: ' + mescladas.length + ' linha(s).');
+    popularFiltrosFot(mescladas);
+    renderFotTable();
+    atualizarHomeFot();
+    if(typeof atualizarComparativo === 'function') atualizarComparativo();
+  }
+
+  function popularFiltrosFot(linhas){
+    const filialSel = document.getElementById('fotFiltroFilial');
+    const ufSel = document.getElementById('fotFiltroUF');
+    const atualFilial = filialSel.value, atualUF = ufSel.value;
+    const filiais = Array.from(new Set(linhas.map(l=>l.filial + ' — ' + l.descricao))).sort();
+    filialSel.innerHTML = '<option value="">Todas</option>' + filiais.map(f=>`<option value="${f.split(' — ')[0]}">${f}</option>`).join('');
+    if(filiais.some(f=>f.startsWith(atualFilial+' —'))) filialSel.value = atualFilial;
+    const ufs = Array.from(new Set(linhas.map(l=>l.uf).filter(Boolean))).sort();
+    ufSel.innerHTML = '<option value="">Todas</option>' + ufs.map(u=>`<option value="${u}">${u}</option>`).join('');
+    if(ufs.includes(atualUF)) ufSel.value = atualUF;
+  }
+
+  function onFotCompetenciaChange(fromFiltro){
+    const topSel = document.getElementById('fotCompetenciaTop'), filtroSel = document.getElementById('fotCompetenciaFiltro');
+    const valor = fromFiltro ? filtroSel.value : topSel.value;
+    topSel.value = valor; filtroSel.value = valor;
+    const dados = fotStore[valor];
+    popularFiltrosFot(dados ? dados.rows : []);
+    renderFotTable();
+  }
+
+  function limparFiltrosFot(){
+    document.getElementById('fotFiltroFilial').value = '';
+    document.getElementById('fotFiltroUF').value = '';
+    renderFotTable();
+  }
+
+  function renderFotTable(){
+    const competencia = document.getElementById('fotCompetenciaTop').value;
+    const dados = fotStore[competencia];
+    const tbody = document.getElementById('fotTableBody');
+    const lastUpdateEl = document.getElementById('fotLastUpdate');
+
+    if(!dados){
+      tbody.innerHTML = `<tr class="empty-row"><td colspan="8">
+        <div class="empty-icon"><svg width="34" height="34" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M3 9h18" stroke="currentColor" stroke-width="1.5"/></svg></div>
+        <div class="empty-title">Nenhum dado carregado</div>
+        <div class="empty-sub">Clique em "Atualizar Dados" para importar a planilha de FOT da competência ${competencia}.</div>
+      </td></tr>`;
+      lastUpdateEl.innerHTML = '<span class="dot" id="fotDot"></span>Nenhuma importação para ' + competencia;
+      resetFotKpis(); resetFotCharts();
+      return;
+    }
+
+    const filial = document.getElementById('fotFiltroFilial').value;
+    const uf = document.getElementById('fotFiltroUF').value;
+    let linhas = dados.rows;
+    if(filial) linhas = linhas.filter(l=>l.filial === filial);
+    if(uf) linhas = linhas.filter(l=>l.uf === uf);
+
+    if(linhas.length === 0){
+      tbody.innerHTML = `<tr class="empty-row"><td colspan="8">
+        <div class="empty-title">Nenhuma linha para os filtros selecionados</div>
+        <div class="empty-sub">Ajuste ou limpe os filtros para ver os dados importados desta competência.</div>
+      </td></tr>`;
+    } else {
+      tbody.innerHTML = linhas.map(l => `
+        <tr>
+          <td>${l.filial}</td><td>${l.descricao}</td><td class="mono">${l.cnpj}</td><td>${l.uf || '—'}</td>
+          <td class="mono">${moeda(l.baseFot)}</td>
+          <td class="mono">${l.beneficioPercentual.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:2})}%</td>
+          <td class="mono">${moeda(l.valorApurado)}</td>
+          <td class="mono">${moeda(l.guia)}</td>
+        </tr>`).join('');
+    }
+    lastUpdateEl.innerHTML = '<span class="dot ok"></span>Atualizado em ' + dados.importedAt.toLocaleDateString('pt-BR') + ' às ' + dados.importedAt.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+    atualizarFotKpis(linhas);
+    atualizarFotCharts(competencia);
+  }
+
+  function resetFotKpis(){
+    ['fotKpiBase','fotKpiApurado','fotKpiGuia'].forEach(id=>{ document.getElementById(id).textContent = '—'; document.getElementById(id).classList.add('empty'); });
+    ['fotKpiBaseNote','fotKpiApuradoNote','fotKpiGuiaNote'].forEach(id=>document.getElementById(id).textContent = 'Sem dados no período');
+  }
+
+  function atualizarFotKpis(linhas){
+    const base = linhas.reduce((s,l)=>s+l.baseFot,0);
+    const apurado = linhas.reduce((s,l)=>s+l.valorApurado,0);
+    const guia = linhas.reduce((s,l)=>s+l.guia,0);
+    ['fotKpiBase','fotKpiApurado','fotKpiGuia'].forEach(id=>document.getElementById(id).classList.remove('empty'));
+    document.getElementById('fotKpiBase').textContent = moeda(base);
+    document.getElementById('fotKpiApurado').textContent = moeda(apurado);
+    document.getElementById('fotKpiGuia').textContent = moeda(guia);
+    document.getElementById('fotKpiBaseNote').textContent = linhas.length + ' filial(is)';
+    document.getElementById('fotKpiApuradoNote').textContent = 'Soma da coluna "Valor Apurado"';
+    document.getElementById('fotKpiGuiaNote').textContent = 'Soma da coluna "Guia"';
+  }
+
+  function limparBaseFot(){
+    const competencia = document.getElementById('fotCompetenciaTop').value;
+    if(!fotStore[competencia]){ mostrarBannerFot('error', 'Não há dados importados para a competência ' + competencia + '.'); return; }
+    if(!confirm('Isso vai apagar os dados de FOT importados para a competência ' + competencia + ' nesta sessão. Deseja continuar?')) return;
+    delete fotStore[competencia];
+    popularFiltrosFot([]);
+    renderFotTable();
+    document.getElementById('homeFotUltima').textContent = '—';
+    document.getElementById('homeFotCompetencia').textContent = competencia;
+    const pill = document.getElementById('homeFotStatus');
+    pill.textContent = 'Sem dados'; pill.style.background = ''; pill.style.color = '';
+    mostrarBannerFot('success', 'Base de FOT da competência ' + competencia + ' foi limpa.');
+    if(typeof atualizarComparativo === 'function') atualizarComparativo();
+  }
+
+  function resetFotCharts(){
+    ['fotChartBase','fotChartApurado'].forEach(id=>{
+      const el = document.getElementById(id);
+      el.className = 'chart-placeholder';
+      el.innerHTML = `<svg width="40" height="40" viewBox="0 0 24 24" fill="none"><path d="M4 19V5M4 19h16M8 15l3-3 3 2 4-6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="chart-placeholder-text">Espaço reservado para gráfico</div>`;
+    });
+  }
+
+  function atualizarFotCharts(competenciaAtual){
+    const linhas = fotStore[competenciaAtual].rows;
+    renderBarChartUF('fotChartBase', agruparPorUF(linhas, 'baseFot'));
+    renderBarChartUF('fotChartApurado', agruparPorUF(linhas, 'valorApurado'));
+  }
+
+  function atualizarHomeFot(){
+    const competencia = document.getElementById('fotCompetenciaTop').value;
+    const dados = fotStore[competencia];
+    if(!dados) return;
+    document.getElementById('homeFotUltima').textContent = dados.importedAt.toLocaleDateString('pt-BR') + ' ' + dados.importedAt.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+    document.getElementById('homeFotCompetencia').textContent = competencia;
+    const pill = document.getElementById('homeFotStatus');
+    pill.textContent = 'Dados carregados'; pill.style.background = 'var(--green-bg)'; pill.style.color = 'var(--green)';
+  }
+
+  // ================= IMPORTAÇÃO DIFAL NC =================
+  const difalStore = {};
+  const DIFAL_COLUNAS = {
+    uf: ['estados','estado','uf'],
+    devolucoes: ['devolucoes'],
+    vendas: ['vendas'],
+    difalApurado: ['difal apurado','difal'],
+    saldoCredor: ['saldo credor'],
+    guia: ['guia']
+  };
+  const DIFAL_ORDEM_POSICIONAL = ['uf','devolucoes','vendas','difalApurado','saldoCredor','guia'];
+  const NOME_ABA_ALVO_DIFAL = ['resumo difal'];
+
+  function mostrarBannerDifal(tipo, msg){
+    const b = document.getElementById('difalBanner');
+    b.className = 'status-banner show ' + tipo;
+    b.textContent = msg;
+    if(tipo !== 'loading'){ setTimeout(()=>{ b.classList.remove('show'); }, 6000); }
+  }
+
+  function handleDifalFiles(fileList){
+    if(!fileList || fileList.length === 0) return;
+    const competencia = document.getElementById('difalCompetenciaTop').value;
+    mostrarBannerDifal('loading', 'Importando ' + fileList.length + ' arquivo(s) para a competência ' + competencia + '...');
+    let linhasTotais = [], arquivosProcessados = 0, houveErro = false;
+
+    Array.from(fileList).forEach(file=>{
+      const reader = new FileReader();
+      reader.onload = function(e){
+        try{
+          const data = new Uint8Array(e.target.result);
+          const wb = XLSX.read(data, {type:'array'});
+          const nomeAba = encontrarAbaGenerica(wb, NOME_ABA_ALVO_DIFAL);
+          if(!nomeAba) throw new Error('Aba "Resumo DIFAL" não encontrada em ' + file.name + '. Abas disponíveis: ' + wb.SheetNames.join(', '));
+          const ws = wb.Sheets[nomeAba];
+          const linhas = XLSX.utils.sheet_to_json(ws, {header:1, defval:''});
+          if(linhas.length < 2) throw new Error('A aba "Resumo DIFAL" de ' + file.name + ' está vazia ou sem linhas de dados.');
+          const { indice: indiceCabecalho, mapa } = encontrarCabecalhoGenerico(linhas, DIFAL_COLUNAS, DIFAL_ORDEM_POSICIONAL);
+          for(let i=indiceCabecalho+1;i<linhas.length;i++){
+            const linha = linhas[i];
+            if(linha.every(c => c === '' || c === null || c === undefined)) continue;
+            const ufBruta = mapa.uf !== undefined ? String(linha[mapa.uf]).trim().toUpperCase() : '';
+            if(!/^[A-Z]{2}$/.test(ufBruta)) continue; // ignora linhas que não sejam um código de UF válido (totais, em branco etc.)
+            linhasTotais.push({
+              competencia: competencia,
+              uf: ufBruta,
+              devolucoes: mapa.devolucoes !== undefined ? paraNumero(linha[mapa.devolucoes]) : 0,
+              vendas: mapa.vendas !== undefined ? paraNumero(linha[mapa.vendas]) : 0,
+              difalApurado: mapa.difalApurado !== undefined ? paraNumero(linha[mapa.difalApurado]) : 0,
+              saldoCredor: mapa.saldoCredor !== undefined ? paraNumero(linha[mapa.saldoCredor]) : 0,
+              guia: mapa.guia !== undefined ? paraNumero(linha[mapa.guia]) : 0,
+              arquivo: file.name, aba: nomeAba
+            });
+          }
+        } catch(err){
+          houveErro = true;
+          console.error('Erro ao importar', file.name, err);
+          mostrarBannerDifal('error', err.message);
+        } finally{
+          arquivosProcessados++;
+          if(arquivosProcessados === fileList.length) finalizarImportacaoDifal(competencia, linhasTotais, houveErro);
+        }
+      };
+      reader.onerror = function(){
+        houveErro = true; arquivosProcessados++;
+        if(arquivosProcessados === fileList.length) finalizarImportacaoDifal(competencia, linhasTotais, houveErro);
+      };
+      reader.readAsArrayBuffer(file);
+    });
+  }
+
+  function finalizarImportacaoDifal(competencia, linhas, houveErro){
+    if(linhas.length === 0){
+      mostrarBannerDifal('error', 'Nenhuma linha com um código de UF válido foi encontrada. Verifique se o arquivo é a planilha de DIFAL NC correta (aba "Resumo DIFAL") e se os cabeçalhos batem com o esperado.');
+      return;
+    }
+    const existentes = difalStore[competencia] ? difalStore[competencia].rows : [];
+    // upsert por UF (uma linha por estado)
+    const mapa = new Map();
+    existentes.forEach(l => mapa.set(l.uf, l));
+    linhas.forEach(l => mapa.set(l.uf, l));
+    const mescladas = Array.from(mapa.values());
+    difalStore[competencia] = { rows: mescladas, importedAt: new Date() };
+    document.getElementById('difalFileInput').value = '';
+    mostrarBannerDifal('success', linhas.length + ' estado(s) importado(s) para ' + competencia + (houveErro ? ' (com erros em algum arquivo)' : '') + ' — total acumulado: ' + mescladas.length + ' estado(s).');
+    popularFiltrosDifal(mescladas);
+    renderDifalTable();
+    atualizarHomeDifal();
+    if(typeof atualizarComparativo === 'function') atualizarComparativo();
+  }
+
+  function popularFiltrosDifal(linhas){
+    const ufSel = document.getElementById('difalFiltroUF');
+    const atualUF = ufSel.value;
+    const ufs = Array.from(new Set(linhas.map(l=>l.uf).filter(Boolean))).sort();
+    ufSel.innerHTML = '<option value="">Todos</option>' + ufs.map(u=>`<option value="${u}">${u}</option>`).join('');
+    if(ufs.includes(atualUF)) ufSel.value = atualUF;
+  }
+
+  function onDifalCompetenciaChange(fromFiltro){
+    const topSel = document.getElementById('difalCompetenciaTop'), filtroSel = document.getElementById('difalCompetenciaFiltro');
+    const valor = fromFiltro ? filtroSel.value : topSel.value;
+    topSel.value = valor; filtroSel.value = valor;
+    const dados = difalStore[valor];
+    popularFiltrosDifal(dados ? dados.rows : []);
+    renderDifalTable();
+  }
+
+  function limparFiltrosDifal(){
+    document.getElementById('difalFiltroUF').value = '';
+    renderDifalTable();
+  }
+
+  function renderDifalTable(){
+    const competencia = document.getElementById('difalCompetenciaTop').value;
+    const dados = difalStore[competencia];
+    const tbody = document.getElementById('difalTableBody');
+    const lastUpdateEl = document.getElementById('difalLastUpdate');
+
+    if(!dados){
+      tbody.innerHTML = `<tr class="empty-row"><td colspan="6">
+        <div class="empty-icon"><svg width="34" height="34" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M3 9h18" stroke="currentColor" stroke-width="1.5"/></svg></div>
+        <div class="empty-title">Nenhum dado carregado</div>
+        <div class="empty-sub">Clique em "Atualizar Dados" para importar a planilha de DIFAL NC da competência ${competencia}.</div>
+      </td></tr>`;
+      lastUpdateEl.innerHTML = '<span class="dot" id="difalDot"></span>Nenhuma importação para ' + competencia;
+      resetDifalKpis(); resetDifalCharts();
+      return;
+    }
+
+    const uf = document.getElementById('difalFiltroUF').value;
+    let linhas = dados.rows.slice().sort((a,b)=>a.uf.localeCompare(b.uf));
+    if(uf) linhas = linhas.filter(l=>l.uf === uf);
+
+    if(linhas.length === 0){
+      tbody.innerHTML = `<tr class="empty-row"><td colspan="6">
+        <div class="empty-title">Nenhuma linha para os filtros selecionados</div>
+        <div class="empty-sub">Ajuste ou limpe os filtros para ver os dados importados desta competência.</div>
+      </td></tr>`;
+    } else {
+      tbody.innerHTML = linhas.map(l => `
+        <tr>
+          <td>${l.uf}</td>
+          <td class="mono ${fmtNeg(l.devolucoes)}">${l.devolucoes ? moeda(l.devolucoes) : moeda(0)}</td>
+          <td class="mono">${moeda(l.vendas)}</td>
+          <td class="mono ${fmtNeg(l.difalApurado)}">${moeda(l.difalApurado)}</td>
+          <td class="mono">${l.saldoCredor ? moeda(l.saldoCredor) : ''}</td>
+          <td class="mono ${fmtNeg(l.guia)}">${moeda(l.guia)}</td>
+        </tr>`).join('');
+    }
+    lastUpdateEl.innerHTML = '<span class="dot ok"></span>Atualizado em ' + dados.importedAt.toLocaleDateString('pt-BR') + ' às ' + dados.importedAt.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+    atualizarDifalKpis(linhas);
+    atualizarDifalCharts(competencia);
+  }
+
+  function resetDifalKpis(){
+    ['difalKpiBase','difalKpiApurado','difalKpiGuia'].forEach(id=>{ document.getElementById(id).textContent = '—'; document.getElementById(id).classList.add('empty'); });
+    ['difalKpiBaseNote','difalKpiApuradoNote','difalKpiGuiaNote'].forEach(id=>document.getElementById(id).textContent = 'Sem dados no período');
+  }
+
+  function atualizarDifalKpis(linhas){
+    const vendas = linhas.reduce((s,l)=>s+l.vendas,0);
+    const apurado = linhas.reduce((s,l)=>s+l.difalApurado,0);
+    const guia = linhas.reduce((s,l)=>s+l.guia,0);
+    ['difalKpiBase','difalKpiApurado','difalKpiGuia'].forEach(id=>document.getElementById(id).classList.remove('empty'));
+    document.getElementById('difalKpiBase').textContent = moeda(vendas);
+    document.getElementById('difalKpiApurado').textContent = moeda(apurado);
+    document.getElementById('difalKpiApurado').classList.toggle('val-neg', apurado < 0);
+    document.getElementById('difalKpiGuia').textContent = moeda(guia);
+    document.getElementById('difalKpiGuia').classList.toggle('val-neg', guia < 0);
+    document.getElementById('difalKpiBaseNote').textContent = linhas.length + ' estado(s)';
+    document.getElementById('difalKpiApuradoNote').textContent = 'Soma da coluna "DIFAL Apurado"';
+    document.getElementById('difalKpiGuiaNote').textContent = 'Soma da coluna "Guia"';
+  }
+
+  function limparBaseDifal(){
+    const competencia = document.getElementById('difalCompetenciaTop').value;
+    if(!difalStore[competencia]){ mostrarBannerDifal('error', 'Não há dados importados para a competência ' + competencia + '.'); return; }
+    if(!confirm('Isso vai apagar os dados de DIFAL NC importados para a competência ' + competencia + ' nesta sessão. Deseja continuar?')) return;
+    delete difalStore[competencia];
+    popularFiltrosDifal([]);
+    renderDifalTable();
+    document.getElementById('homeDifalUltima').textContent = '—';
+    document.getElementById('homeDifalCompetencia').textContent = competencia;
+    const pill = document.getElementById('homeDifalStatus');
+    pill.textContent = 'Sem dados'; pill.style.background = ''; pill.style.color = '';
+    mostrarBannerDifal('success', 'Base de DIFAL NC da competência ' + competencia + ' foi limpa.');
+    if(typeof atualizarComparativo === 'function') atualizarComparativo();
+  }
+
+  function resetDifalCharts(){
+    const el = document.getElementById('difalChartBase');
+    el.className = 'chart-placeholder';
+    el.innerHTML = `<svg width="40" height="40" viewBox="0 0 24 24" fill="none"><path d="M4 19V5M4 19h16M8 15l3-3 3 2 4-6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="chart-placeholder-text">Espaço reservado para gráfico</div>`;
+  }
+
+  function atualizarDifalCharts(competenciaAtual){
+    const linhas = difalStore[competenciaAtual].rows;
+    renderBarChartUF('difalChartBase', agruparPorRegiao(linhas, 'difalApurado').filter(([,v])=>v>0), 'fit');
+  }
+
+  function atualizarHomeDifal(){
+    const competencia = document.getElementById('difalCompetenciaTop').value;
+    const dados = difalStore[competencia];
+    if(!dados) return;
+    document.getElementById('homeDifalUltima').textContent = dados.importedAt.toLocaleDateString('pt-BR') + ' ' + dados.importedAt.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+    document.getElementById('homeDifalCompetencia').textContent = competencia;
+    const pill = document.getElementById('homeDifalStatus');
+    pill.textContent = 'Dados carregados'; pill.style.background = 'var(--green-bg)'; pill.style.color = 'var(--green)';
+  }
+
+  // Inicializa a Visão Fiscal (chamado após todas as bases dos módulos serem declaradas)
+  atualizarComparativo();
+</script>
+
+</body>
+</html>
